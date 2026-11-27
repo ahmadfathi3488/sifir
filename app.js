@@ -4,7 +4,7 @@
 'use strict';
 
 const API = 'https://script.google.com/macros/s/AKfycbwCcOz_RBGgEWhuRCpkU88jB7XV0lVDQEQv0KHIRrt1lvY5P6q0IQQixJOmQ0Ta6wYsxg/exec';
-const VERSI = '1.3.0';
+const VERSI = '1.4.0';
 const PELATIH = [1, 2, 5, 10];
 const LANGKAH = ['faham', 'irama', 'latih', 'ujian'];
 const NAMA_LANGKAH = { faham: 'Faham', irama: 'Hafal', latih: 'Latih', ujian: 'Ujian', lulus: 'Lulus' };
@@ -74,21 +74,8 @@ async function api(action, data = {}) {
 }
 
 /* ---------- bunyi & suara ---------- */
-let audio;
-function bunyi(jenis) {
-  if (!ambil('bunyi', true)) return;
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const nota = { betul: [660, 880], salah: [330, 262], menang: [523, 659, 784, 1047], klik: [740], ting: [1320], kotak: [520] }[jenis] || [600];
-    nota.forEach((f, i) => {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'sine'; o.frequency.value = f;
-      const t = audio.currentTime + i * 0.11;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.22);
-    });
-  } catch (e) { /* tiada audio */ }
-}
+Muzik.set(() => ambil('bunyi', true));
+function bunyi(jenis) { Muzik.kesan(jenis); }
 let suaraBM = null;
 function senaraiSuara() {
   if (!('speechSynthesis' in window)) return [];
@@ -115,75 +102,6 @@ function cakap(teks, laju = 1) {
     } catch (e) { res(); }
   });
 }
-
-/* ---------- muzik latar (dicipta oleh kod, tiada fail lagu) ---------- */
-const muzik = (() => {
-  let master = null, pemasa = null, langkahSeterus = 0, masaSeterus = 0, hidup = false;
-  const BPM = 96, LANGKAH8 = 60 / BPM / 2;
-  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  const KORD = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]]; // C – Am – F – G
-  const ARP = [0, 1, 2, 1, 0, 2, 1, 2];
-  function nada(f, t, dur, jenis, vol) {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.type = jenis; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
-  }
-  function pad(fs, t, dur) {
-    fs.forEach(f => {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = 'triangle'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 0.4); g.gain.linearRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.05);
-    });
-  }
-  let bufHat = null;
-  function hat(t) {
-    if (!bufHat) {
-      bufHat = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.05), audio.sampleRate); const d = bufHat.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    }
-    const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
-    src.buffer = bufHat; f.type = 'highpass'; f.frequency.value = 7000; g.gain.value = 0.025;
-    src.connect(f).connect(g).connect(master); src.start(t);
-  }
-  function kick(t) {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15);
-    g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-    o.connect(g).connect(master); o.start(t); o.stop(t + 0.25);
-  }
-  function jadual() {
-    while (masaSeterus < audio.currentTime + 0.2) {
-      const i = langkahSeterus % 64, bar = Math.floor(i / 8) % 4, n8 = i % 8, k = KORD[bar], t = masaSeterus;
-      if (n8 === 0) { pad(k.map(hz), t, LANGKAH8 * 8); nada(hz(k[0] - 24), t, LANGKAH8 * 3, 'sine', 0.07); }
-      if (n8 === 4) nada(hz(k[0] - 24), t, LANGKAH8 * 3, 'sine', 0.05);
-      if (n8 === 0 || n8 === 4) kick(t);
-      if (n8 % 2 === 1) hat(t);
-      if (i >= 16 || n8 % 2 === 0) nada(hz(k[ARP[n8]] + 12), t, 0.28, 'sine', 0.035);
-      masaSeterus += LANGKAH8; langkahSeterus++;
-    }
-  }
-  return {
-    mula() {
-      if (hidup || !ambil('bunyi', true)) return;
-      try {
-        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-        if (audio.state === 'suspended') audio.resume();
-        master = audio.createGain(); master.gain.setValueAtTime(0.0001, audio.currentTime);
-        master.gain.linearRampToValueAtTime(0.55, audio.currentTime + 1.5); master.connect(audio.destination);
-        langkahSeterus = 0; masaSeterus = audio.currentTime + 0.1; hidup = true;
-        pemasa = setInterval(jadual, 50); jadual();
-      } catch (e) { hidup = false; }
-    },
-    henti() {
-      if (!hidup) return; hidup = false; clearInterval(pemasa);
-      const m = master;
-      try { m.gain.cancelScheduledValues(audio.currentTime); m.gain.setValueAtTime(m.gain.value, audio.currentTime); m.gain.linearRampToValueAtTime(0.0001, audio.currentTime + 0.6); setTimeout(() => m.disconnect(), 800); } catch (e) { /* abaikan */ }
-    }
-  };
-})();
-document.addEventListener('visibilitychange', () => { if (document.hidden) muzik.henti(); else if (st.skrin === 'soalan') muzik.mula(); });
 
 /* ---------- keadaan ---------- */
 const st = { skrin: 'splash', data: {} };
@@ -213,11 +131,27 @@ function simpanKemajuan(anak, k) { simpan('kemajuan.' + anak.id, k); }
 function sifirSemasa(k) { return PELATIH.find(n => !k.sifir[n] || k.sifir[n].langkah !== 'lulus'); }
 function langkahSifir(k, n) { return (k.sifir[n] && k.sifir[n].langkah) || 'faham'; }
 
+/* ---------- lagu ikut skrin ---------- */
+const SKRIN_SENYAP = ['faham', 'ibuBapa', 'panel', 'laporan', 'suara', 'tambahAnak', 'splash'];
+const levelSifir = n => PELATIH.includes(n) ? 'Pelatih' : [3, 4, 8].includes(n) ? 'Lapangan' : 'Elit';
+function mainLagu() {
+  const s = st.skrin, m = st.misi;
+  if (SKRIN_SENYAP.includes(s)) return Muzik.henti();
+  if (s === 'keputusan') return; // fanfare dimainkan oleh tamatMisi
+  if (s === 'irama' && m) return Muzik.main('hafal', levelSifir(m.n), m.n);
+  if (s === 'soalan' && m) {
+    if (m.langkah === 'ujian') { const imp = !m.impakDimain; m.impakDimain = true; return Muzik.main('ujian', levelSifir(m.n), m.n, { impak: imp }); }
+    if (m.pemulihan || m.langkah === 'degil') return Muzik.main('pemulihan', 'Pelatih', m.n || 0);
+    return Muzik.main('latih', levelSifir(m.n), m.n);
+  }
+  Muzik.main('tema');
+}
+
 /* ---------- render ---------- */
 function tunjuk(skrin, data = {}) {
   st.skrin = skrin; st.data = data;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  if (skrin === 'soalan') muzik.mula(); else muzik.henti();
+  mainLagu();
   render();
   window.scrollTo(0, 0);
 }
@@ -283,34 +217,51 @@ SKRIN.pilihEjen = () => {
 };
 
 /* ===== 3. Kata laluan gambar ===== */
-function gridGajet(pilihan, act) {
+function gridGajet(pilihan, act, terkini) {
   return `<div class="grid-gajet">${GAJET.map(g => {
     const i = pilihan.indexOf(g.id);
-    return `<button class="gajet${i > -1 ? ' pilih' : ''}" data-act="${act}" data-id="${g.id}" aria-label="${g.nama}">${i > -1 ? `<span class="no">${i + 1}</span>` : ''}${g.svg}<span>${g.nama}</span></button>`;
+    return `<button class="gajet${i > -1 ? ' pilih' : ''}${g.id === terkini ? ' denyut' : ''}" data-act="${act}" data-id="${g.id}" aria-label="${g.nama}">${i > -1 ? `<span class="no">${i + 1}</span>` : ''}${g.svg}<span>${g.nama}</span></button>`;
   }).join('')}</div>`;
 }
-function slotGajet(pilihan) {
-  return `<div class="slot-gajet">${[0, 1].map(i => { const g = GAJET.find(x => x.id === pilihan[i]); return `<div class="slot${g ? ' isi' : ''}">${g ? g.svg : ''}</div>`; }).join('')}</div>`;
+function slotGajet(pilihan, terkini) {
+  return `<div class="slot-gajet">${[0, 1].map(i => { const g = GAJET.find(x => x.id === pilihan[i]); return `<div class="slot${g ? ' isi' : ''}${g && g.id === terkini ? ' baru' : ''}" data-slot="${i}">${g ? g.svg : `<span class="orb">${i + 1}</span>`}</div>`; }).join('')}</div>`;
+}
+function letupan(x, y, warna = ['#22E4FF', '#F5C451', '#A78BFA', '#3BFF9E'], n = 18, jarak = 90) {
+  for (let i = 0; i < n; i++) {
+    const z = document.createElement('i'); z.className = 'zarah';
+    const sudut = Math.random() * Math.PI * 2, d = jarak * (0.4 + Math.random() * 0.8);
+    z.style.left = x + 'px'; z.style.top = y + 'px'; z.style.background = warna[i % warna.length];
+    z.style.setProperty('--dx', Math.cos(sudut) * d + 'px'); z.style.setProperty('--dy', Math.sin(sudut) * d + 'px');
+    document.body.appendChild(z); setTimeout(() => z.remove(), 900);
+  }
 }
 SKRIN.kataLaluan = d => {
   const a = anakAktif(); const pil = d.pilih || [];
   return `<div class="skrin grid-bg">
     <div class="baris"><button class="btn-ikon" data-act="keEjen" aria-label="Kembali">${IKON.kiri}</button>
       ${avatarHTML(a.avatar)}<div><div class="label emas">KOD AKSES</div><div class="tajuk">Ejen ${esc(a.namaEjen)}</div></div></div>
-    ${mimi(d.mesej || 'Pilih 2 gajet rahsia kamu. Ikut turutan.', !d.mesej || d.sebut)}
-    ${slotGajet(pil)}
-    ${gridGajet(pil, 'pilihGajetMasuk')}
-    ${d.sibuk ? '<div class="teks-redup" style="text-align:center">Mengimbas kod…</div>' : ''}
+    ${mimi(d.mesej || (pil.length === 1 ? 'Bagus! Sekarang gajet kedua.' : 'Pilih 2 gajet rahsia kamu. Ikut turutan.'))}
+    ${slotGajet(pil, d.terkini)}
+    <div class="${d.goyang ? 'goyang-grid' : ''}">${gridGajet(pil, 'pilihGajetMasuk', d.terkini)}</div>
+    ${d.imbas ? `<div class="lapisan imbas-${d.imbas}" role="status"><div class="imbas-kotak">
+      <div class="imbas-cincin"></div>
+      <div class="label ${d.imbas === 'tolak' ? '' : 'emas'}" style="font-size:12px">${d.imbas === 'imbas' ? 'MENGIMBAS KOD AKSES' : d.imbas === 'akses' ? 'IDENTITI DISAHKAN' : 'KOD TIDAK SEPADAN'}</div>
+      <div class="imbas-tajuk orb">${d.imbas === 'imbas' ? 'IMBAS…' : d.imbas === 'akses' ? 'AKSES DIBENARKAN' : 'AKSES DITOLAK'}</div>
+      ${d.imbas === 'imbas' ? '<div class="imbas-bar"><div></div></div>' : d.imbas === 'akses' ? `<div class="teks-redup">Selamat datang, Ejen ${esc(a.namaEjen)}!</div>` : '<div class="teks-redup">Cuba sekali lagi.</div>'}
+    </div></div>` : ''}
   </div>`;
 };
 
 /* ===== 4. Markas ===== */
-SKRIN.markas = () => {
+SKRIN.markas = (d = {}) => {
   const a = anakAktif(); if (!a) return SKRIN.pilihEjen();
   const k = kemajuan(a); const semasa = sifirSemasa(k);
   const lulus = PELATIH.filter(n => k.sifir[n] && k.sifir[n].langkah === 'lulus').length;
   const q = ambil('queue', []).length;
-  const misi = semasa
+  const pul = sifirPemulihan(k);
+  const misi = pul
+    ? { tajuk: `Operasi Pemulihan Sifir ${pul.n}`, sub: `${pul.fakta.length} kod degil. Hafal → Latih → Ujian.`, ikon: '!' + pul.n }
+    : semasa
     ? { tajuk: `Operasi Sifir ${semasa}`, sub: `Langkah: ${NAMA_LANGKAH[langkahSifir(k, semasa)]}`, ikon: '×' + semasa }
     : { tajuk: 'Operasi Kod Degil', sub: 'Ulang kaji soalan yang kamu selalu salah.', ikon: '!' };
   const xp = k.xp || 0;
@@ -351,6 +302,12 @@ SKRIN.markas = () => {
         }).join('')}
       </div>
     </div>
+    ${d.brief && pul ? `<div class="lapisan" role="dialog" aria-label="Laporan perisikan"><div class="lapisan-isi">
+      <div class="label emas" style="text-align:center">LAPORAN PERISIKAN</div>
+      <div class="baris" style="justify-content:center">${figurHTML(a.avatar, 'sederhana')}</div>
+      ${mimi(`Selamat kembali, Ejen ${a.namaEjen}! Sifir ${pul.n} masih ada kod degil: ${pul.fakta.slice(0, 3).map(f => f.replace('x', ' × ')).join(', ')}. Jom pulihkan!`)}
+      <button class="btn" data-act="mulaPemulihan" data-n="${pul.n}">MULA OPERASI ${IKON.kanan}</button>
+      <button class="btn-teks" style="align-self:center" data-act="keMarkas">Nanti dulu</button></div></div>` : ''}
     <nav class="nav" aria-label="Navigasi">
       <button class="aktif" data-act="keMarkas">${IKON.markas.replace('<svg', '<svg width="22" height="22"')}Markas</button>
       <button data-act="keTop">${IKON.top.replace('<svg', '<svg width="22" height="22"')}Top 5</button>
@@ -374,17 +331,42 @@ function soalanCorak(n) {
   let bukan; do { bukan = Math.floor(Math.random() * (n * 10)) + 3; } while (bukan % n === 0);
   return { teks: `Yang mana BUKAN jawapan sifir ${n}?`, panjang: true, n, betul: bukan, pilihan: rawak([gandaan[0], gandaan[1], bukan]), fakta: null, jenis: 'corak' };
 }
+function lemahSifir(k, n) {
+  return Object.keys(k.fakta).filter(f => f.endsWith('x' + n) && k.fakta[f].s > 0 && k.fakta[f].t < 3)
+    .sort((a, b) => k.fakta[b].s - k.fakta[a].s);
+}
+/** Sifir paling lemah yang sudah dilatih (dan belum dipulihkan hari ini) */
+function sifirPemulihan(k) {
+  const hari = (k.pemulihan || {})[hariIni()] || [];
+  let pilih = null, maks = 0;
+  PELATIH.forEach(n => {
+    const s = k.sifir[n]; if (!s || !['latih', 'ujian', 'lulus'].includes(s.langkah) || hari.includes(n)) return;
+    const c = lemahSifir(k, n).length; if (c > maks) { maks = c; pilih = n; }
+  });
+  return pilih ? { n: pilih, fakta: lemahSifir(k, pilih) } : null;
+}
+function mulaPemulihan(n) {
+  st.rantai = { n, langkah: ['irama', 'latih', 'ujian'], i: 0 };
+  mulaMisi(n, 'irama', { pemulihan: true });
+}
 function faktaLemah(k, had) {
   return Object.keys(k.fakta).filter(f => k.fakta[f].s > 0 && k.fakta[f].t < 3)
     .sort((a, b) => k.fakta[b].s - k.fakta[a].s).slice(0, had)
     .map(f => { const [x, y] = f.split('x').map(Number); return soalanDarab(x, y); });
 }
 
-function mulaMisi(n, langkah) {
+function mulaMisi(n, langkah, opsyen = {}) {
   const a = anakAktif(); const k = kemajuan(a);
-  const m = { n, langkah, mula: new Date().toISOString(), jawapan: [], idx: 0, betul: 0, cubaSemula: [], masaSoalan: Date.now() };
+  if (!opsyen.pemulihan) st.rantai = null;
+  const m = { n, langkah, mula: new Date().toISOString(), jawapan: [], idx: 0, betul: 0, cubaSemula: [], masaSoalan: Date.now(), pemulihan: !!opsyen.pemulihan };
   if (langkah === 'faham') {
     m.kad = n === 10 ? [1, 2, 3] : n === 1 ? [2, 3, 5] : [2, 3, 4];
+  } else if (langkah === 'latih' && m.pemulihan) {
+    // fakta degil sifir ini dahulu (setiap satu 2 kali), selebihnya rawak
+    const lemah = lemahSifir(k, n).slice(0, 4).map(f => Number(f.split('x')[0]));
+    const lain = rawak([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(x => !lemah.includes(x))).slice(0, Math.max(2, 10 - lemah.length * 2));
+    const s = rawak(lemah.concat(lain)).concat(rawak(lemah)).map(x => soalanDarab(x, n));
+    m.soalan = s.slice(0, 12);
   } else if (langkah === 'latih') {
     let s = rawak([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, 8).map(x => soalanDarab(x, n));
     const lemah = faktaLemah(k, 2).filter(q => q.n !== n);
@@ -485,15 +467,15 @@ async function jalanFaham() {
 }
 
 /* ===== 5b. Hafal (rujukan sifir) ===== */
-function jadualSifir(n) {
-  return `<div class="jadual">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => `<div>${x} × ${n} = <b>${x * n}</b></div>`).join('')}</div>`;
+function jadualSifir(n, lemah = []) {
+  return `<div class="jadual">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => `<div class="${lemah.includes(`${x}x${n}`) ? 'lemah' : ''}">${x} × ${n} = <b>${x * n}</b>${lemah.includes(`${x}x${n}`) ? '<i>!</i>' : ''}</div>`).join('')}</div>`;
 }
 SKRIN.irama = () => {
   const m = st.misi; const n = m.n;
-  return `<div class="skrin grid-bg">${hudMisi(`HAFAL · SIFIR ${n}`, 1, 0, [])}
-    ${mimi(`Ini sifir ${n}. Sila baca dan hafal. Bila sudah sedia, tekan butang di bawah.`)}
-    <div class="label emas" style="text-align:center">BUKU KOD RAHSIA · SIFIR ${n}</div>
-    ${jadualSifir(n)}
+  return `<div class="skrin grid-bg">${hudMisi(`HAFAL · SIFIR ${n}`, st.rantai ? 3 : 1, 0, [])}
+    ${m.pemulihan ? mimi(`Kod degil ditanda oren. Hafal betul-betul ya. Lepas ini latihan dan ujian.`) : mimi(`Ini sifir ${n}. Sila baca dan hafal. Bila sudah sedia, tekan butang di bawah.`)}
+    <div class="label emas" style="text-align:center">${m.pemulihan ? 'OPERASI PEMULIHAN' : 'BUKU KOD RAHSIA'} · SIFIR ${n}</div>
+    ${jadualSifir(n, m.pemulihan ? lemahSifir(kemajuan(anakAktif()), n) : [])}
     <div class="teks-redup" style="text-align:center;font-size:13px">Semasa latihan, tekan butang <b>Lihat Sifir</b> kalau terlupa.</div>
     <button class="btn" style="margin-top:auto" data-act="hafalSelesai">SAYA DAH HAFAL ${IKON.kanan}</button>
   </div>`;
@@ -593,7 +575,7 @@ function tamatMisi() {
         if (!seterus) pangkatBaru = 'Ejen Lapangan';
       }
     }
-  } else if (m.langkah !== 'degil' && sifirObj.langkah !== 'lulus') {
+  } else if (m.langkah !== 'degil' && !m.pemulihan && sifirObj.langkah !== 'lulus') {
     const i = LANGKAH.indexOf(m.langkah);
     if (LANGKAH.indexOf(sifirObj.langkah) <= i) sifirObj.langkah = LANGKAH[i + 1];
   }
@@ -615,7 +597,20 @@ function tamatMisi() {
   });
   simpan('queue', q);
   hantarQueue();
-  tunjuk('keputusan', { langkah: m.langkah, n, jumlah, betul: m.betul, lulus, bintang, minit, pangkatBaru, minitHari: k.minit[hariIni()] });
+  // rantai pemulihan: Hafal → Latih → Ujian
+  let seterusnya = null;
+  if (m.pemulihan && st.rantai) {
+    st.rantai.i++;
+    seterusnya = st.rantai.langkah[st.rantai.i] || null;
+    if (!seterusnya) {
+      k.pemulihan = k.pemulihan || {}; const h = hariIni();
+      k.pemulihan = { [h]: (k.pemulihan[h] || []).concat(n) }; simpanKemajuan(a, k); st.rantai = null;
+    }
+  }
+  Muzik.henti(0.3);
+  bunyi(m.langkah === 'ujian' && lulus ? 'fanfare' : 'menang');
+  setTimeout(() => { if (st.skrin === 'keputusan') Muzik.main('tema'); }, 2600);
+  tunjuk('keputusan', { langkah: m.langkah, n, jumlah, betul: m.betul, lulus, bintang, minit, pangkatBaru, minitHari: k.minit[hariIni()], pemulihan: m.pemulihan, seterusnya });
 }
 
 let menghantar = false;
@@ -645,6 +640,7 @@ SKRIN.keputusan = d => {
     pesan = d.lulus ? (d.pangkatBaru ? 'Tahniah! Kamu kini Ejen Lapangan!' : `Hebat! Sifir ${d.n} lulus!`) : 'Tak apa. Latih lagi, kemudian cuba semula.';
   } else if (d.langkah === 'faham') { tajuk = 'LANGKAH SELESAI'; pesan = 'Bagus! Sekarang jom hafal sifir.'; }
   else if (d.langkah === 'irama') { tajuk = 'LANGKAH SELESAI'; pesan = 'Pandai! Jom latih sekarang. Kalau lupa, tekan Lihat Sifir.'; }
+  if (d.pemulihan && d.langkah === 'ujian') { tajuk = d.lulus ? 'KOD DEGIL DITUMPASKAN!' : 'OPERASI SELESAI'; pesan = d.lulus ? 'Hebat! Sifir ini makin kuat.' : 'Bagus mencuba! Esok kita cuba lagi.'; }
   else if (d.langkah === 'latih') { tajuk = 'LANGKAH SELESAI'; pesan = 'Kamu dah sedia untuk ujian!'; }
   else { tajuk = 'KOD DEGIL DISERANG'; pesan = 'Bagus! Soalan degil makin lemah.'; }
   if (d.minitHari >= maks) pesan += ' Hari ini dah cukup masa. Rehat dulu ya!';
@@ -657,7 +653,8 @@ SKRIN.keputusan = d => {
     ${d.jumlah ? `<div class="statistik"><div><b>${d.betul}/${d.jumlah}</b><small>Betul</small></div><div><b>${Math.max(1, Math.round(d.minit))}</b><small>Minit</small></div><div><b style="color:var(--emas)">+${d.betul * 10 + (d.lulus && d.langkah === 'ujian' ? 50 : 0)}</b><small>XP</small></div></div>` : ''}
     ${mimi(pesan)}
     <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
-      ${d.langkah === 'ujian' && !d.lulus ? `<button class="btn" data-act="ulangLatih" data-n="${d.n}">LATIH LAGI</button><button class="btn garis" data-act="ulangUjian" data-n="${d.n}">CUBA UJIAN SEMULA</button>` : `<button class="btn" data-act="misiHariIni">MISI SETERUSNYA ${IKON.kanan}</button>`}
+      ${d.seterusnya ? `<button class="btn" data-act="rantaiSeterusnya">${d.seterusnya === 'latih' ? 'MULA LATIHAN' : 'MULA UJIAN'} ${IKON.kanan}</button>`
+        : d.langkah === 'ujian' && !d.lulus && !d.pemulihan ? `<button class="btn" data-act="ulangLatih" data-n="${d.n}">LATIH LAGI</button><button class="btn garis" data-act="ulangUjian" data-n="${d.n}">CUBA UJIAN SEMULA</button>` : `<button class="btn" data-act="misiHariIni">MISI SETERUSNYA ${IKON.kanan}</button>`}
       <button class="btn garis" data-act="keMarkas">KE MARKAS</button>
     </div>
   </div>`;
@@ -887,12 +884,16 @@ function bacaInput(id) { const el = document.getElementById(id); return el ? el.
 const TINDAKAN = {
   bunyi() {
     simpan('bunyi', !ambil('bunyi', true));
-    if (!ambil('bunyi', true)) { if ('speechSynthesis' in window) speechSynthesis.cancel(); muzik.henti(); }
-    else if (st.skrin === 'soalan') muzik.mula();
+    if (!ambil('bunyi', true)) { if ('speechSynthesis' in window) speechSynthesis.cancel(); Muzik.henti(); }
+    else mainLagu();
     render();
   },
   keSplash() { tunjuk('splash'); },
-  mula() { bunyi('klik'); const a = anakAktif(); if (a && ambil('sesiAnak', null) === a.id) return tunjuk('markas'); tunjuk('pilihEjen'); segarAnak(); },
+  mula() {
+    Muzik.main('tema', 'Pelatih', 0, { impak: true });
+    const a = anakAktif(); if (a && ambil('sesiAnak', null) === a.id) return tunjuk('markas', { brief: true });
+    tunjuk('pilihEjen'); segarAnak();
+  },
   keEjen() { tunjuk('pilihEjen'); },
   tukarEjen() { simpan('sesiAnak', null); tunjuk('pilihEjen'); },
   pilihAnak(d) {
@@ -900,13 +901,17 @@ const TINDAKAN = {
     if (a && a.dikunci) return tunjuk('kataLaluan', { mesej: 'Akaun dikunci. Minta ibu bapa buka kunci.', sebut: true });
     tunjuk('kataLaluan', {});
   },
-  async pilihGajetMasuk(d) {
+  async pilihGajetMasuk(d, el) {
     const s = st.data; if (s.sibuk) return;
     const pil = (s.pilih || []).slice();
     if (pil.includes(d.id)) return;
-    pil.push(d.id); bunyi('klik');
-    if (pil.length < 2) return tunjuk('kataLaluan', { pilih: pil });
-    tunjuk('kataLaluan', { pilih: pil, sibuk: true, mesej: 'Mengimbas kod…' });
+    pil.push(d.id); bunyi(pil.length === 1 ? 'pilih1' : 'pilih2');
+    const r0 = el.getBoundingClientRect(); letupan(r0.left + r0.width / 2, r0.top + r0.height / 2);
+    if (pil.length < 2) return tunjuk('kataLaluan', { pilih: pil, terkini: d.id });
+    tunjuk('kataLaluan', { pilih: pil, terkini: d.id, sibuk: true });
+    await tunggu(450);
+    tunjuk('kataLaluan', { pilih: pil, sibuk: true, imbas: 'imbas' }); bunyi('imbas');
+    const mulaImbas = Date.now();
     const a = anakAktif(); const p = peranti();
     const hashTempatan = await sha(a.id + ':' + pil.join('-'));
     let betul = false, mesej = '';
@@ -925,14 +930,27 @@ const TINDAKAN = {
         else { betul = simpanan === hashTempatan; if (!betul) mesej = 'Kod salah. Cuba lagi.'; }
       }
     }
-    if (betul) { bunyi('menang'); simpan('sesiAnak', a.id); tunjuk('markas'); hantarQueue(); }
-    else { bunyi('salah'); tunjuk('kataLaluan', { mesej, sebut: true }); }
+    await tunggu(Math.max(0, 1300 - (Date.now() - mulaImbas)));
+    if (betul) {
+      tunjuk('kataLaluan', { pilih: pil, sibuk: true, imbas: 'akses' }); bunyi('akses');
+      letupan(innerWidth / 2, innerHeight / 2, undefined, 40, 180);
+      await tunggu(1700);
+      simpan('sesiAnak', a.id); tunjuk('markas', { brief: true }); hantarQueue();
+    } else {
+      tunjuk('kataLaluan', { pilih: pil, sibuk: true, imbas: 'tolak' }); bunyi('tolak');
+      await tunggu(1300);
+      tunjuk('kataLaluan', { mesej, goyang: true });
+    }
   },
   keMarkas() { tunjuk('markas'); },
   keTop() { bukaTop(); },
   tabTop(d) { tunjuk('top', Object.assign({}, st.data, { kat: d.kat })); },
+  mulaPemulihan(d) { mulaPemulihan(Number(d.n)); },
+  rantaiSeterusnya() { const r = st.rantai; if (!r) return TINDAKAN.misiHariIni(); mulaMisi(r.n, r.langkah[r.i], { pemulihan: true }); },
   misiHariIni() {
-    const a = anakAktif(); const k = kemajuan(a); const n = sifirSemasa(k);
+    const a = anakAktif(); const k = kemajuan(a);
+    const pul = sifirPemulihan(k); if (pul) return mulaPemulihan(pul.n);
+    const n = sifirSemasa(k);
     if (n) return mulaMisi(n, langkahSifir(k, n));
     mulaMisi(0, 'degil');
   },
@@ -1065,7 +1083,10 @@ async function muatTetapan() {
 }
 
 /* ---------- mula ---------- */
+document.addEventListener('pointerdown', () => Muzik.buka(), { passive: true });
+document.addEventListener('visibilitychange', () => { if (document.hidden) Muzik.henti(0.2); else mainLagu(); });
 document.addEventListener('click', e => {
+  Muzik.buka();
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
   const f = TINDAKAN[el.dataset.act];

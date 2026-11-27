@@ -241,3 +241,35 @@ input[type=range]{width:100%;accent-color:var(--cyan);min-height:32px}
 .ps-petunjuk .ps-sel{width:16px;height:16px;font-size:10px}
 .bar-masa{height:10px;border-radius:5px;background:#1A2550;overflow:hidden;margin-top:5px}
 .bar-masa div{height:10px;border-radius:5px}
+/* v1.4 gamifikasi kata laluan */
+.zarah{position:fixed;width:9px;height:9px;border-radius:50%;pointer-events:none;z-index:60;transform:translate(-50%,-50%);box-shadow:0 0 10px currentColor;animation:zarah .85s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes zarah{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
+.gajet{transition:transform .15s}
+.gajet:active{transform:scale(.92)}
+.gajet.denyut{animation:gajetPop .5s ease-out}
+@keyframes gajetPop{0%{transform:scale(.85)}50%{transform:scale(1.12);box-shadow:0 0 30px rgba(245,196,81,.7)}100%{transform:scale(1)}}
+.slot span{font-size:22px;color:rgba(34,228,255,.5)}
+.slot.isi{animation:slotMasuk .45s ease-out both;box-shadow:0 0 20px rgba(245,196,81,.45)}
+.slot.isi:not(.baru){animation:none}
+@keyframes slotMasuk{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.15) rotate(8deg)}100%{transform:none}}
+.goyang-grid{animation:goyangGrid .45s ease-in-out}
+@keyframes goyangGrid{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.imbas-kotak{position:relative;width:100%;max-width:340px;padding:34px 20px;border-radius:24px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;background:var(--panel);border:2px solid var(--cyan);box-shadow:0 0 40px rgba(34,228,255,.4);overflow:hidden}
+.imbas-cincin{width:110px;height:110px;border-radius:50%;border:3px dashed var(--cyan);animation:pusing 1.2s linear infinite;margin-bottom:6px}
+.imbas-tajuk{font-weight:900;font-size:24px;letter-spacing:2px;color:#fff;text-shadow:0 0 16px var(--cyan)}
+.imbas-bar{width:80%;height:8px;border-radius:4px;background:#1A2550;overflow:hidden}
+.imbas-bar div{height:100%;background:linear-gradient(90deg,var(--ungu),var(--cyan));animation:isiBar 1.2s ease-in-out forwards}
+@keyframes isiBar{from{width:0}to{width:100%}}
+.imbas-kotak::after{content:'';position:absolute;left:0;right:0;height:3px;background:var(--cyan);box-shadow:0 0 14px var(--cyan);animation:imbas2 1s linear infinite}
+.imbas-akses .imbas-kotak{border-color:var(--hijau);box-shadow:0 0 60px rgba(59,255,158,.55);animation:aksesPop .5s ease-out}
+.imbas-akses .imbas-cincin{border:4px solid var(--hijau);animation:none;box-shadow:0 0 30px var(--hijau)}
+.imbas-akses .imbas-tajuk{text-shadow:0 0 18px var(--hijau);color:var(--hijau)}
+.imbas-akses .imbas-kotak::after,.imbas-tolak .imbas-kotak::after{display:none}
+.imbas-tolak .imbas-kotak{border-color:#FF5C8A;box-shadow:0 0 50px rgba(255,92,138,.5);animation:glitch .4s steps(2) 3}
+.imbas-tolak .imbas-cincin{border:4px solid #FF5C8A;animation:none}
+.imbas-tolak .imbas-tajuk{color:#FF8FB0;text-shadow:0 0 16px #FF5C8A}
+@keyframes aksesPop{0%{transform:scale(.8)}60%{transform:scale(1.06)}100%{transform:none}}
+@keyframes glitch{0%{transform:translate(0)}25%{transform:translate(-6px,2px) skewX(-4deg)}50%{transform:translate(6px,-2px) skewX(4deg)}75%{transform:translate(-3px,0)}100%{transform:translate(0)}}
+/* pemulihan */
+.jadual div.lemah{border-color:var(--oren);background:rgba(255,138,76,.14);color:#FFD9AE;position:relative}
+.jadual div.lemah i{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;background:var(--oren);color:#2A0E00;font-style:normal;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center}
