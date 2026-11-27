@@ -4,7 +4,7 @@
 'use strict';
 
 const API = 'https://script.google.com/macros/s/AKfycbwCcOz_RBGgEWhuRCpkU88jB7XV0lVDQEQv0KHIRrt1lvY5P6q0IQQixJOmQ0Ta6wYsxg/exec';
-const VERSI = '1.0.0';
+const VERSI = '1.1.0';
 const PELATIH = [1, 2, 5, 10];
 const LANGKAH = ['faham', 'irama', 'latih', 'ujian'];
 const NAMA_LANGKAH = { faham: 'Faham', irama: 'Irama', latih: 'Latih', ujian: 'Ujian', lulus: 'Lulus' };
@@ -26,8 +26,8 @@ const IKON = {
   awan: S('<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>')
 };
 const BINTANG = (isi = true) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="${isi ? '#F5C451' : 'none'}" stroke="#F5C451" stroke-width="1.5"/></svg>`;
-const OBJEK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#22E4FF"/></svg>`;
-const TITIK = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#22E4FF"/></svg>`;
+const OBJEK = '<path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/>';
+const TITIK = '<circle cx="12" cy="12" r="9"/>';
 
 const GAJET = [
   { id: 'jam', nama: 'Jam Ejen', svg: S('<rect x="7" y="2" width="10" height="4" rx="1"/><rect x="7" y="18" width="10" height="4" rx="1"/><circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 1.5"/>') },
@@ -41,10 +41,11 @@ const GAJET = [
   { id: 'beg', nama: 'Beg Jet', svg: S('<rect x="7" y="3" width="10" height="14" rx="3"/><path d="M9 17l-1 4M15 17l1 4M10 8h4"/>') }
 ];
 const AVATAR = [
-  { id: 'faiqa', img: 'ejen-faiqa.jpg' },
-  { id: 'cyan', warna: '#22E4FF' }, { id: 'ungu', warna: '#A78BFA' }, { id: 'emas', warna: '#F5C451' },
-  { id: 'hijau', warna: '#3BFF9E' }, { id: 'merah', warna: '#FF7AA8' }, { id: 'oren', warna: '#FFB86B' }
+  { id: 'faiqa', warna: '#A78BFA', badan: 'badan-faiqa.webp' }, { id: 'kuning', warna: '#F5C451' }, { id: 'merah', warna: '#FF5C5C' },
+  { id: 'hijau', warna: '#3BFF9E' }, { id: 'biru', warna: '#5B8CFF' }, { id: 'oren', warna: '#FFB86B' }
 ];
+const AVATAR_LAMA = { cyan: 'biru', ungu: 'faiqa', emas: 'kuning' };
+const cariAvatar = id => AVATAR.find(x => x.id === (AVATAR_LAMA[id] || id)) || AVATAR[2];
 
 /* ---------- storan ---------- */
 const ambil = (k, d) => { try { const v = localStorage.getItem('sifir.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
@@ -77,7 +78,7 @@ function bunyi(jenis) {
   if (!ambil('bunyi', true)) return;
   try {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const nota = { betul: [660, 880], salah: [330, 262], menang: [523, 659, 784, 1047], klik: [740] }[jenis] || [600];
+    const nota = { betul: [660, 880], salah: [330, 262], menang: [523, 659, 784, 1047], klik: [740], ting: [1320], kotak: [520] }[jenis] || [600];
     nota.forEach((f, i) => {
       const o = audio.createOscillator(), g = audio.createGain();
       o.type = 'sine'; o.frequency.value = f;
@@ -88,20 +89,26 @@ function bunyi(jenis) {
   } catch (e) { /* tiada audio */ }
 }
 let suaraBM = null;
-function cariSuara() {
-  if (!('speechSynthesis' in window)) return;
-  const v = speechSynthesis.getVoices();
-  suaraBM = v.find(x => /^ms/i.test(x.lang)) || v.find(x => /^id/i.test(x.lang)) || null;
+function senaraiSuara() {
+  if (!('speechSynthesis' in window)) return [];
+  return speechSynthesis.getVoices().filter(x => /^(ms|id)/i.test(x.lang));
 }
-if ('speechSynthesis' in window) { cariSuara(); speechSynthesis.onvoiceschanged = cariSuara; }
-function cakap(teks, laju = 0.92) {
+function cariSuara() {
+  const v = senaraiSuara(); const t = ambil('suara', {});
+  const markah = x => (/^ms/i.test(x.lang) ? 10 : 0) + (/female|wanita|perempuan|siti|amira|yasmin|zira/i.test(x.name) ? 5 : 0) + (/google|natural|neural/i.test(x.name) ? 2 : 0);
+  suaraBM = v.find(x => x.voiceURI === t.uri) || v.slice().sort((a, b) => markah(b) - markah(a))[0] || null;
+  if (st && st.skrin === 'suara') render();
+}
+if ('speechSynthesis' in window) { setTimeout(cariSuara, 0); speechSynthesis.onvoiceschanged = cariSuara; }
+function cakap(teks, laju = 1) {
   return new Promise(res => {
     if (!ambil('bunyi', true) || !('speechSynthesis' in window)) return res();
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(String(teks).replace(/×/g, ' darab '));
       u.lang = suaraBM ? suaraBM.lang : 'ms-MY'; if (suaraBM) u.voice = suaraBM;
-      u.rate = laju; u.pitch = 1.1;
+      const t = ambil('suara', {});
+      u.rate = (t.laju || 0.85) * laju; u.pitch = t.nada || 1.15;
       u.onend = res; u.onerror = res; speechSynthesis.speak(u);
       setTimeout(res, Math.min(5000, 900 + String(teks).length * 80));
     } catch (e) { res(); }
@@ -152,10 +159,14 @@ function mimi(teks, sebut = true) {
   if (sebut) { const t = teks; const sebelum = lepasRender; lepasRender = () => { if (sebelum) sebelum(); cakap(t); }; }
   return `<div class="mimi"><div class="muka hex">M</div><div class="cakap"><small>CIKGU MIMI</small><p>${esc(teks)}</p></div></div>`;
 }
-function avatarHTML(id, besar = false) {
-  const a = AVATAR.find(x => x.id === id) || AVATAR[1];
-  if (a.img) return `<div class="avatar${besar ? ' besar' : ''}"><img src="${a.img}" alt=""></div>`;
-  return `<div class="avatar${besar ? ' besar' : ''}" style="background:${a.warna};border-color:${a.warna}">E</div>`;
+function avatarHTML(id, saiz = '') {
+  const a = cariAvatar(id);
+  return `<div class="avatar ${saiz === true ? 'besar' : saiz}" style="border-color:${a.warna};box-shadow:0 0 16px ${a.warna}66"><img src="av-${a.id}.webp" alt=""></div>`;
+}
+function figurHTML(id, kelas = '') {
+  const a = cariAvatar(id);
+  const isi = a.badan ? `<img class="badan" src="${a.badan}" alt="">` : `<div class="potret hex" style="background:${a.warna}"><img src="av-${a.id}.webp" alt=""></div>`;
+  return `<div class="figur ${kelas}" aria-hidden="true"><div class="figur-gerak">${isi}</div><div class="pad" style="background:radial-gradient(ellipse,${a.warna}aa 0%,transparent 70%)"></div></div>`;
 }
 function bintangHTML(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
 function btnBunyi() {
@@ -168,7 +179,7 @@ const SKRIN = {};
 /* ===== 1. Skrin pembuka ===== */
 SKRIN.splash = () => `
 <div class="skrin splash">
-  <img class="hero" src="ejen-faiqa.jpg" alt="Ejen dalam sut taktikal ungu memegang hologram 7 × 8">
+  <img class="hero" src="ejen-pasukan.jpg" alt="Pasukan ejen S.I.F.I.R dengan hologram 7 × 8">
   <div class="scrim"></div><div class="scan"></div>
   <div class="status-pil"><span class="titik${navigator.onLine ? '' : ' merah'}"></span>${navigator.onLine ? 'SISTEM AKTIF · AKSES DISAHKAN' : 'MOD OFFLINE · MISI DIBENARKAN'}</div>
   <div class="isi">
@@ -196,7 +207,7 @@ SKRIN.pilihEjen = () => {
     <div class="baris"><button class="btn-ikon" data-act="keSplash" aria-label="Kembali">${IKON.kiri}</button><div class="label">PILIH EJEN</div><div class="ruang"></div>${btnBunyi()}</div>
     ${mimi('Siapa ejen hari ini? Tekan nama kamu.')}
     <div class="senarai-ejen">
-      ${p.anak.map(a => `<button class="kad-ejen" data-act="pilihAnak" data-id="${esc(a.id)}">${avatarHTML(a.avatar, true)}<span>Ejen ${esc(a.namaEjen)}</span><small>${esc((a.pangkat || 'Ejen Pelatih').toUpperCase())}</small>${a.dikunci ? `<small style="color:var(--oren)">DIKUNCI</small>` : ''}</button>`).join('')}
+      ${p.anak.map(a => `<button class="kad-ejen${p.anak.length === 1 ? ' tunggal' : ''}" data-act="pilihAnak" data-id="${esc(a.id)}">${avatarHTML(a.avatar, 'gergasi')}<span>Ejen ${esc(a.namaEjen)}</span><small>${esc((a.pangkat || 'Ejen Pelatih').toUpperCase())}</small>${a.dikunci ? `<small style="color:var(--oren)">DIKUNCI</small>` : ''}</button>`).join('')}
     </div>
   </div>`;
 };
@@ -243,9 +254,12 @@ SKRIN.markas = () => {
     </div>
     <div class="panel potong">
       <div class="baris"><div class="label" style="display:flex;align-items:center;gap:8px"><span class="titik merah"></span>MISI HARI INI</div><div class="ruang"></div><div style="font-size:12px;color:var(--redup)">7–10 minit</div></div>
-      <div class="baris" style="margin-top:12px">
-        <div class="hex orb" style="width:70px;height:70px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--cyan),#7C5CFF);font-weight:900;font-size:26px;color:var(--bg)">${misi.ikon}</div>
-        <div><div class="tajuk" style="font-size:18px">${misi.tajuk}</div><div class="teks-redup">${misi.sub}</div></div>
+      <div class="baris" style="margin-top:8px;align-items:flex-end">
+        <div class="ruang">
+          <div class="hex orb" style="width:60px;height:60px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--cyan),#7C5CFF);font-weight:900;font-size:22px;color:var(--bg)">${misi.ikon}</div>
+          <div class="tajuk" style="font-size:18px;margin-top:10px">${misi.tajuk}</div><div class="teks-redup">${misi.sub}</div>
+        </div>
+        ${figurHTML(a.avatar, 'sederhana')}
       </div>
       <button class="btn" style="margin-top:14px" data-act="misiHariIni">TERIMA MISI</button>
     </div>
@@ -301,7 +315,6 @@ function mulaMisi(n, langkah) {
   const m = { n, langkah, mula: new Date().toISOString(), jawapan: [], idx: 0, betul: 0, cubaSemula: [], masaSoalan: Date.now() };
   if (langkah === 'faham') {
     m.kad = n === 10 ? [1, 2, 3] : n === 1 ? [2, 3, 5] : [2, 3, 4];
-    m.fasaKad = 'tunjuk';
   } else if (langkah === 'irama') {
     m.soalan = rawak([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3).map(x => Object.assign(soalanDarab(x, n), { jenis: 'irama' }));
     m.fasa = 'dengar';
@@ -333,39 +346,75 @@ function hudMisi(tajuk, jumlah, idx, status) {
 }
 
 /* ===== 5a. Faham ===== */
-function visualKumpulan(k, n, nyala = -1, jumlahNyala = false) {
-  const obj = n >= 10 ? TITIK : OBJEK;
-  return `<div class="kumpulan-wrap">${Array.from({ length: k }, (_, i) =>
-    `<div class="kumpulan${n >= 10 ? ' kecil' : ''}${i <= nyala ? ' nyala' : ''}">${i <= nyala && jumlahNyala ? `<span class="kira">${(i + 1) * n}</span>` : ''}${obj.repeat(n)}</div>`).join('')}</div>`;
+function visualKumpulan(k, n, semuaNyala = false) {
+  const bentuk = n >= 10 ? TITIK : OBJEK; let idx = 0;
+  return `<div class="kumpulan-wrap">${Array.from({ length: k }, (_, g) =>
+    `<div class="kumpulan${n >= 10 ? ' kecil' : ''}${semuaNyala ? ' nyala' : ''}" data-g="${g}">${semuaNyala ? `<span class="kira">${(g + 1) * n}</span>` : ''}${Array.from({ length: n }, () =>
+      `<svg class="bt${semuaNyala ? ' dikira' : ''}" data-s="${idx++}" data-g="${g}" viewBox="0 0 24 24" aria-hidden="true">${bentuk}</svg>`).join('')}</div>`).join('')}</div>`;
 }
 SKRIN.faham = () => {
   const m = st.misi; const k = m.kad[m.idx]; const n = m.n;
   const status = m.kad.map((_, i) => i < m.idx ? true : undefined);
-  let isi;
-  if (m.fasaKad === 'tunjuk') {
-    isi = `${mimi(`Ada ${k} kumpulan. Setiap kumpulan ada ${n}.`)}
-      ${visualKumpulan(k, n)}
-      <button class="btn" data-act="kira">JOM KIRA ${IKON.main}</button>`;
-  } else if (m.fasaKad === 'kira') {
-    isi = `${mimi('Kira sama-sama…', false)}${visualKumpulan(k, n, m.nyala, true)}`;
-  } else {
-    isi = `${mimi(`${k} kumpulan ${n}, jadi ${k * n}!`)}
-      ${visualKumpulan(k, n, k - 1, true)}
-      <div class="persamaan">${k} × ${n} = ${k * n}</div>
-      <button class="btn" data-act="kadSeterusnya">${m.idx < m.kad.length - 1 ? 'SETERUSNYA' : 'SELESAI'} ${IKON.kanan}</button>`;
-  }
-  return `<div class="skrin grid-bg">${hudMisi(`FAHAM · SIFIR ${n}`, m.kad.length, m.idx, status)}${isi}</div>`;
+  lepasRender = () => jalanFaham();
+  return `<div class="skrin grid-bg">${hudMisi(`FAHAM · SIFIR ${n}`, m.kad.length, m.idx, status)}
+    <div class="mimi"><div class="muka hex">M</div><div class="cakap"><small>CIKGU MIMI</small><p id="mimiTeks">Sedia, Ejen?</p></div></div>
+    <div class="baris" style="align-items:flex-end;gap:6px">${figurHTML(anakAktif().avatar, 'kecil')}<div class="ruang">${visualKumpulan(k, n)}</div></div>
+    <div class="kiraan orb" id="kiraan"></div>
+    <div class="persamaan sorok" id="persamaan">${k} × ${n} = ${k * n}</div>
+    <div id="kawalan" class="sorok" style="display:flex;flex-direction:column;gap:10px;margin-top:auto">
+      <button class="btn" data-act="kadSeterusnya">${m.idx < m.kad.length - 1 ? 'SETERUSNYA' : 'SELESAI'} ${IKON.kanan}</button>
+      <button class="btn garis" data-act="ulangKad">ULANG SEKALI LAGI</button>
+    </div>
+  </div>`;
 };
-async function jalanKira() {
-  const m = st.misi; const k = m.kad[m.idx];
-  m.fasaKad = 'kira';
-  for (let i = 0; i < k; i++) {
-    if (st.skrin !== 'faham' || st.misi !== m) return;
-    m.nyala = i; render(); bunyi('klik');
-    await Promise.all([cakap(String((i + 1) * m.n), 1), tunggu(750)]);
+async function jalanFaham() {
+  const m = st.misi; const token = {}; m.token = token;
+  const k = m.kad[m.idx]; const n = m.n; const h = k * n;
+  const hidup = () => st.skrin === 'faham' && st.misi === m && m.token === token;
+  const $ = q => document.querySelector(q); const $$ = q => Array.from(document.querySelectorAll(q));
+  const kata = t => { const el = $('#mimiTeks'); if (el) el.textContent = t; };
+  const kelip = el => { el.classList.remove('kelip'); void el.getBoundingClientRect(); el.classList.add('kelip'); };
+  const kumpulan = $$('.kumpulan'); const bintang = $$('.bt');
+  const laju = n >= 10 ? 90 : 380;
+  await tunggu(400); if (!hidup()) return;
+
+  // 1. "Ada k kumpulan." – setiap kotak menyala
+  kata(`Ada ${k} kumpulan.`);
+  const s1 = cakap(`Ada ${k} kumpulan.`);
+  for (const el of kumpulan) { if (!hidup()) return; el.classList.add('nyala'); bunyi('kotak'); await tunggu(600); }
+  await s1; await tunggu(250); if (!hidup()) return;
+  kumpulan.forEach(el => el.classList.remove('nyala'));
+
+  // 2. "Setiap kumpulan ada n bintang." – bintang berkedip ikut kumpulan
+  kata(`Setiap kumpulan ada ${n} bintang.`);
+  const s2 = cakap(`Setiap kumpulan ada ${n} bintang.`);
+  for (const g of kumpulan) {
+    if (!hidup()) return; g.classList.add('nyala');
+    for (const b of g.querySelectorAll('.bt')) { if (!hidup()) return; kelip(b); bunyi('ting'); await tunggu(laju); }
+    await tunggu(200); g.classList.remove('nyala');
   }
-  if (st.skrin !== 'faham' || st.misi !== m) return;
-  m.fasaKad = 'jawapan'; render(); bunyi('betul');
+  await s2; await tunggu(250); if (!hidup()) return;
+
+  // 3. Kira satu demi satu
+  kata('Jom kira bintang sama-sama!');
+  await cakap('Jom kira bintang sama-sama!'); if (!hidup()) return;
+  for (let i = 0; i < bintang.length; i++) {
+    if (!hidup()) return;
+    const b = bintang[i]; const g = kumpulan[Number(b.dataset.g)];
+    g.classList.add('nyala'); b.classList.add('dikira'); kelip(b); bunyi('ting');
+    const el = $('#kiraan'); if (el) el.textContent = i + 1;
+    if (n < 10) await Promise.all([cakap(String(i + 1), 1.1), tunggu(550)]);
+    else { await tunggu(140); if ((i + 1) % n === 0) await cakap(String(i + 1), 1.1); }
+  }
+  if (!hidup()) return;
+
+  // 4. Ayat lengkap
+  const p = $('#persamaan'); if (p) p.classList.remove('sorok');
+  bunyi('betul');
+  const ayat = `${k} darab ${n} sama dengan ${h}. Ada ${k} kumpulan. Setiap kumpulan ada ${n} bintang. Jadi jumlah bintang ada ${h}.`;
+  kata(`${k} × ${n} = ${h}. Ada ${k} kumpulan. Setiap kumpulan ada ${n} bintang. Jadi jumlah bintang ada ${h}.`);
+  await cakap(ayat); if (!hidup()) return;
+  const kw = $('#kawalan'); if (kw) kw.classList.remove('sorok');
 }
 
 /* ===== 5b. Irama ===== */
@@ -386,7 +435,7 @@ async function mainIrama() {
   for (let x = 1; x <= 10; x++) {
     if (st.skrin !== 'irama' || st.misi !== m) return;
     m.baris = x; render();
-    await Promise.all([cakap(`${m.n}, ${x}, ${x * m.n}`, 0.95), tunggu(1100)]);
+    await Promise.all([cakap(`${x} darab ${m.n}, ${x * m.n}`), tunggu(900)]);
   }
   if (st.misi !== m) return;
   m.baris = 0; m.fasa = 'dengar'; m.sudahDengar = true; render();
@@ -401,7 +450,7 @@ SKRIN.soalan = () => {
   const ujian = m.langkah === 'ujian';
   let pesan;
   if (!dijawab) {
-    pesan = m.langkah === 'irama' ? `Irama berhenti! ${q.n}, ${q.k}, berapa?` :
+    pesan = m.langkah === 'irama' ? `Irama berhenti! ${q.k} darab ${q.n}, berapa?` :
       q.jenis === 'corak' ? `Sifir ${q.n}: cari nombor yang tak sama corak.` :
       ujian ? 'Ujian! Pilih jawapan yang betul.' : 'Pilih jawapan yang betul.';
   } else if (m.pilih === q.betul) {
@@ -416,9 +465,9 @@ SKRIN.soalan = () => {
   const tunjukVisual = dijawab && m.pilih !== q.betul && !ujian && q.jenis !== 'corak' && q.k <= 6 && q.n <= 10;
   return `<div class="skrin grid-bg">
     ${hudMisi(`${TAJUK_LANGKAH[m.langkah]}${m.langkah !== 'degil' ? ' · SIFIR ' + m.n : ''}`, m.soalan.length, m.idx, status)}
-    <div class="holo"><div class="cincin"></div><div class="kotak hex">${papar}</div></div>
+    <div class="baris-holo">${figurHTML(anakAktif().avatar, m.reaksi || '')}<div class="holo"><div class="cincin"></div><div class="kotak hex">${papar}</div></div></div>
     ${mimi(pesan)}
-    ${tunjukVisual ? visualKumpulan(q.k, q.n, q.k - 1, true) : ''}
+    ${tunjukVisual ? visualKumpulan(q.k, q.n, true) : ''}
     <div class="pilihan">${q.pilihan.map(p => {
       let kelas = '';
       if (dijawab && p === q.betul) kelas = 'betul';
@@ -436,6 +485,7 @@ function jawab(v) {
   const betul = v === q.betul;
   m.jawapan[m.idx] = { betul, saat };
   if (betul) { m.betul++; bunyi('betul'); } else bunyi('salah');
+  m.reaksi = betul ? 'lompat' : 'goyang';
   m.rekod = m.rekod || [];
   m.rekod.push({ masa: new Date().toISOString(), soalan: q.teks, sifir: q.n, fakta: q.fakta, jenis: q.jenis, jawapanBetul: q.betul, jawapanAnak: v, betul, saat });
   // kemajuan tempatan
@@ -454,7 +504,7 @@ function jawab(v) {
   if (betul || m.langkah === 'ujian') setTimeout(() => { if (st.misi === m && m.pilih === v) soalanSeterusnya(); }, betul ? 1000 : 1600);
 }
 function soalanSeterusnya() {
-  const m = st.misi; m.pilih = undefined; m.idx++;
+  const m = st.misi; m.pilih = undefined; m.reaksi = ''; m.idx++;
   if (m.idx >= m.soalan.length) return tamatMisi();
   m.masaSoalan = Date.now(); render();
 }
@@ -563,7 +613,7 @@ SKRIN.top = d => {
   else {
     const senarai = lb[kat] || [];
     isi = senarai.length ? `<div style="display:flex;flex-direction:column;gap:6px">${senarai.map((x, i) =>
-      `<div class="baris-lb${a && x.anakId === a.id ? ' saya' : ''}"><span class="no" style="color:${['#F5C451', '#C9D6EA', '#E0A374', '#8FA3C8', '#8FA3C8'][i]}">${i + 1}</span>${avatarHTML(x.avatar).replace('class="avatar"', 'class="avatar" style="width:34px;height:34px;border-radius:10px;font-size:14px"')}<span class="nm">Ejen ${esc(x.namaEjen)}</span><span class="sk">${label[kat][1](x)}</span></div>`).join('')}</div>`
+      `<div class="baris-lb${a && x.anakId === a.id ? ' saya' : ''}"><span class="no" style="color:${['#F5C451', '#C9D6EA', '#E0A374', '#8FA3C8', '#8FA3C8'][i]}">${i + 1}</span>${avatarHTML(x.avatar, 'kecil')}<span class="nm">Ejen ${esc(x.namaEjen)}</span><span class="sk">${label[kat][1](x)}</span></div>`).join('')}</div>`
       : mimi(kat === 'pantas' ? `Belum ada ejen layak. Perlu ${lb.minSoalanPantas} soalan minggu ini.` : 'Belum ada misi minggu ini. Jadilah yang pertama!');
   }
   return `<div class="skrin grid-bg">
@@ -616,8 +666,29 @@ SKRIN.panel = d => {
       ${a.dikunci ? `<button class="btn emas" style="width:auto;min-height:44px;padding:0 14px;font-size:11px" data-act="bukaKunci" data-id="${esc(a.id)}">BUKA KUNCI</button>` : ''}</div>`).join('') : '<div class="teks-redup">Belum ada anak didaftarkan.</div>'}
     <button class="btn" data-act="keTambahAnak">+ TAMBAH EJEN</button>
     <div class="kad"><b>Laporan pencapaian</b><div class="teks-redup" style="font-size:13px;margin-top:4px">Peta sifir, soalan kerap salah, masa menjawab dan leaderboard akan dibuka dalam kemas kini seterusnya.</div></div>
+    <button class="btn garis" data-act="keSuara">SUARA CIKGU MIMI</button>
     <button class="btn garis" data-act="mulaDariPanel">MULAKAN MISI ANAK</button>
     <button class="btn-teks" data-act="logKeluar">Log keluar peranti ini</button>
+  </div>`;
+};
+const AYAT_UJI = 'Hai Ejen! Saya Cikgu Mimi. Jom belajar sifir sama-sama. Dua darab tiga sama dengan enam.';
+SKRIN.suara = () => {
+  const v = senaraiSuara(); const t = ambil('suara', {});
+  const laju = t.laju || 0.85, nada = t.nada || 1.15;
+  return `<div class="skrin grid-bg">
+    <div class="baris"><button class="btn-ikon" data-act="kePanel" aria-label="Kembali">${IKON.kiri}</button><div class="label">SUARA CIKGU MIMI</div></div>
+    <div class="teks-redup">Pilih suara yang paling lembut. Tekan untuk dengar. Suara datang daripada telefon ini, jadi setiap telefon berbeza.</div>
+    ${v.length ? v.map(x => `<button class="kad baris" style="text-align:left;color:#fff;cursor:pointer;${suaraBM && x.voiceURI === suaraBM.voiceURI ? 'border-color:var(--emas);background:rgba(245,196,81,.1)' : ''}" data-act="pilihSuara" data-uri="${esc(x.voiceURI)}">
+        <span style="color:var(--cyan)">${IKON.bunyi.replace('<svg', '<svg width="22" height="22"')}</span><span class="ruang"><b>${esc(x.name)}</b><br><small style="color:var(--redup2)">${esc(x.lang)}${/^id/i.test(x.lang) ? ' · Bahasa Indonesia' : ''}</small></span>${suaraBM && x.voiceURI === suaraBM.voiceURI ? '<small style="color:var(--emas);font-weight:700">DIPILIH</small>' : ''}</button>`).join('')
+      : '<div class="mesej">Telefon ini belum ada suara Bahasa Melayu. Ikut langkah di bawah, kemudian buka semula halaman ini.</div>'}
+    <label class="medan">Kelajuan: <b id="nilaiLaju">${laju.toFixed(2)}</b><input type="range" id="laju" min="0.6" max="1.1" step="0.05" value="${laju}"></label>
+    <label class="medan">Nada (lebih tinggi = lebih ceria): <b id="nilaiNada">${nada.toFixed(2)}</b><input type="range" id="nada" min="0.8" max="1.6" step="0.05" value="${nada}"></label>
+    <button class="btn" data-act="ujiSuara">${IKON.main} DENGAR CONTOH</button>
+    <div class="kad teks-redup" style="font-size:13px"><b style="color:#fff">Nak suara lebih lembut? (Android)</b><br>
+      1. Tetapan telefon › cari <b>Text-to-speech</b> (Teks ke pertuturan).<br>
+      2. Enjin pilihan: <b>Speech Services by Google</b>. Tekan ikon ⚙ di sebelahnya.<br>
+      3. <b>Install voice data</b> › <b>Malay (Malaysia)</b> › muat turun, kemudian cuba setiap suara (Voice I, II, III…) dan pilih suara perempuan yang paling lembut.<br>
+      4. Kembali ke sini dan pilih suara itu.</div>
   </div>`;
 };
 SKRIN.tambahAnak = d => {
@@ -626,7 +697,7 @@ SKRIN.tambahAnak = d => {
     <div class="baris"><button class="btn-ikon" data-act="kePanel" aria-label="Kembali">${IKON.kiri}</button><div class="label">TAMBAH EJEN</div></div>
     <label class="medan">Nama panggilan (bukan nama penuh)<input class="input" id="namaEjen" maxlength="20" value="${esc(d.nama || '')}" placeholder="Contoh: Faiqa"></label>
     <div class="medan" style="display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:600;color:var(--redup)">Pilih avatar
-      <div class="pilih-avatar">${AVATAR.map(x => `<button class="${(d.avatar || 'cyan') === x.id ? 'aktif' : ''}" data-act="pilihAvatar" data-id="${x.id}" aria-label="Avatar ${x.id}">${avatarHTML(x.id)}</button>`).join('')}</div></div>
+      <div class="pilih-avatar">${AVATAR.map(x => `<button class="${(d.avatar || 'faiqa') === x.id ? 'aktif' : ''}" data-act="pilihAvatar" data-id="${x.id}" aria-label="Avatar ${x.id}">${avatarHTML(x.id, 'sederhana')}</button>`).join('')}</div></div>
     <div style="font-size:13px;font-weight:600;color:var(--redup)">Kata laluan: pilih 2 gajet ikut turutan. Beritahu anak gajet ini.</div>
     ${slotGajet(pil)}
     ${gridGajet(pil, 'pilihGajetBaru')}
@@ -692,10 +763,10 @@ const TINDAKAN = {
   ulangLatih(d) { mulaMisi(Number(d.n), 'latih'); },
   ulangUjian(d) { mulaMisi(Number(d.n), 'ujian'); },
   keluarMisi() { if (confirmKeluar()) { st.misi = null; tunjuk('markas'); } },
-  kira() { jalanKira(); },
+  ulangKad() { render(); },
   kadSeterusnya() {
     const m = st.misi;
-    if (m.idx < m.kad.length - 1) { m.idx++; m.fasaKad = 'tunjuk'; m.nyala = -1; render(); }
+    if (m.idx < m.kad.length - 1) { m.idx++; render(); }
     else tamatMisi();
   },
   mainIrama() { mainIrama(); },
@@ -737,7 +808,7 @@ const TINDAKAN = {
     tunjuk('tambahAnak', Object.assign({}, d, { sibuk: true }));
     const p = peranti(); const lama = p.anak.map(a => a.id);
     try {
-      const r = await api('tambahAnak', { token: p.tokenLaporan, namaEjen: nama, avatar: d.avatar || 'cyan', gambar: d.gambar });
+      const r = await api('tambahAnak', { token: p.tokenLaporan, namaEjen: nama, avatar: d.avatar || 'faiqa', gambar: d.gambar });
       p.anak = r.anak; simpan('peranti', p);
       const baru = r.anak.find(a => !lama.includes(a.id));
       if (baru) simpan('kodTempatan.' + baru.id, await sha(baru.id + ':' + d.gambar.join('-')));
@@ -750,6 +821,9 @@ const TINDAKAN = {
     catch (e) { semakOTPTamat(e) || tunjuk('panel', { mesej: e.pelayan ? e.message : 'Tiada sambungan internet.' }); }
   },
   mulaDariPanel() { tunjuk('pilihEjen'); },
+  keSuara() { cariSuara(); tunjuk('suara'); },
+  pilihSuara(d) { const t = ambil('suara', {}); t.uri = d.uri; simpan('suara', t); cariSuara(); render(); cakap(AYAT_UJI); },
+  ujiSuara() { cakap(AYAT_UJI); },
   logKeluar() {
     if (!window.confirm('Log keluar peranti ini? Misi yang belum dihantar akan kekal disimpan.')) return;
     const p = peranti(); simpan('peranti', null); simpan('sesiAnak', null);
@@ -780,6 +854,11 @@ document.addEventListener('click', e => {
   if (!el || el.disabled) return;
   const f = TINDAKAN[el.dataset.act];
   if (f) f(el.dataset, el);
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'laju' && e.target.id !== 'nada') return;
+  const t = ambil('suara', {}); t[e.target.id] = Number(e.target.value); simpan('suara', t);
+  const l = document.getElementById(e.target.id === 'laju' ? 'nilaiLaju' : 'nilaiNada'); if (l) l.textContent = Number(e.target.value).toFixed(2);
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;

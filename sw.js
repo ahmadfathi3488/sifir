@@ -1,7 +1,7 @@
 /* S.I.F.I.R service worker: app boleh dibuka tanpa internet.
  * Setiap kali fail app dikemaskini, tukar nombor VERSI di bawah. */
-const VERSI = 'sifir-v1.0.0';
-const FAIL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'ejen-faiqa.jpg'];
+const VERSI = 'sifir-v1.1.0';
+const FAIL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'ejen-pasukan.jpg', 'badan-faiqa.webp', 'av-faiqa.webp', 'av-kuning.webp', 'av-merah.webp', 'av-hijau.webp', 'av-biru.webp', 'av-oren.webp'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSI).then(c => c.addAll(FAIL)).then(() => self.skipWaiting()));
