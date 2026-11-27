@@ -4,7 +4,7 @@
 'use strict';
 
 const API = 'https://script.google.com/macros/s/AKfycbwCcOz_RBGgEWhuRCpkU88jB7XV0lVDQEQv0KHIRrt1lvY5P6q0IQQixJOmQ0Ta6wYsxg/exec';
-const VERSI = '1.2.0';
+const VERSI = '1.3.0';
 const PELATIH = [1, 2, 5, 10];
 const LANGKAH = ['faham', 'irama', 'latih', 'ujian'];
 const NAMA_LANGKAH = { faham: 'Faham', irama: 'Hafal', latih: 'Latih', ujian: 'Ujian', lulus: 'Lulus' };
@@ -723,10 +723,10 @@ SKRIN.panel = d => {
     <div class="baris"><button class="btn-ikon" data-act="keSplash" aria-label="Kembali">${IKON.kiri}</button><div class="ruang"><div class="label">PANEL IBU BAPA</div><div class="teks-redup" style="font-size:12px">${esc(p.ibuBapa.emel)}</div></div></div>
     ${d.mesej ? `<div class="mesej ${d.ok ? 'ok' : ''}">${esc(d.mesej)}</div>` : ''}
     <div class="label redup">EJEN ANDA</div>
-    ${p.anak.length ? p.anak.map(a => `<div class="kad baris">${avatarHTML(a.avatar)}<div class="ruang"><b>Ejen ${esc(a.namaEjen)}</b><div class="teks-redup" style="font-size:12px">${esc(a.pangkat)} · Sifir ${esc(a.sifirSemasa)}</div></div>
-      ${a.dikunci ? `<button class="btn emas" style="width:auto;min-height:44px;padding:0 14px;font-size:11px" data-act="bukaKunci" data-id="${esc(a.id)}">BUKA KUNCI</button>` : ''}</div>`).join('') : '<div class="teks-redup">Belum ada anak didaftarkan.</div>'}
+    ${p.anak.length ? p.anak.map(a => `<div class="kad" style="display:flex;flex-direction:column;gap:12px"><div class="baris">${avatarHTML(a.avatar, 'sederhana')}<div class="ruang"><b>Ejen ${esc(a.namaEjen)}</b><div class="teks-redup" style="font-size:12px">${esc(a.pangkat)} · Sifir ${esc(a.sifirSemasa)}${a.dikunci ? ' · <span style="color:var(--oren)">Dikunci</span>' : ''}</div></div></div>
+      <div class="baris" style="gap:10px"><button class="btn" style="min-height:46px;font-size:12px" data-act="lihatLaporan" data-id="${esc(a.id)}">LIHAT LAPORAN</button>
+      ${a.dikunci ? `<button class="btn emas" style="min-height:46px;font-size:12px" data-act="bukaKunci" data-id="${esc(a.id)}">BUKA KUNCI</button>` : ''}</div></div>`).join('') : '<div class="teks-redup">Belum ada anak didaftarkan.</div>'}
     <button class="btn" data-act="keTambahAnak">+ TAMBAH EJEN</button>
-    <div class="kad"><b>Laporan pencapaian</b><div class="teks-redup" style="font-size:13px;margin-top:4px">Peta sifir, soalan kerap salah, masa menjawab dan leaderboard akan dibuka dalam kemas kini seterusnya.</div></div>
     <button class="btn garis" data-act="keSuara">SUARA CIKGU MIMI</button>
     <button class="btn garis" data-act="mulaDariPanel">MULAKAN MISI ANAK</button>
     <button class="btn-teks" data-act="logKeluar">Log keluar peranti ini</button>
@@ -766,6 +766,121 @@ SKRIN.tambahAnak = d => {
     <button class="btn" data-act="simpanAnak" ${d.sibuk ? 'disabled' : ''}>${d.sibuk ? 'MENYIMPAN…' : 'SIMPAN EJEN'}</button>
   </div>`;
 };
+
+/* ===== 9. Laporan ibu bapa ===== */
+const STATUS_FAKTA = {
+  'Mahir': { kelas: 'mahir', ikon: '<svg viewBox="0 0 24 24" width="70%" height="70%" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>', nama: 'Mahir' },
+  'Sedang belajar': { kelas: 'belajar', ikon: '•', nama: 'Sedang belajar' },
+  'Kerap salah': { kelas: 'salah', ikon: '!', nama: 'Kerap salah' }
+};
+const formatFakta = f => String(f).replace('x', ' × ');
+function teksLaporan(r) {
+  const a = r.anak, w = r.mingguIni;
+  const mahir = r.peta.filter(k => k.status === 'Mahir').length;
+  const lb = r.leaderboard; const kedudukan = kat => { const i = (lb[kat] || []).findIndex(x => x.anakId === a.id); return i > -1 ? `#${i + 1}` : '-'; };
+  return [
+    `*Laporan S.I.F.I.R · Ejen ${a.namaEjen}*`,
+    `Minggu ${w.minggu}`,
+    `Pangkat: ${a.pangkat} · Sifir semasa: ${a.sifirSemasa}`,
+    '',
+    `Soalan dijawab: ${w.soalan}`,
+    `Ketepatan: ${w.ketepatan}%`,
+    `Sesi: ${w.sesi} · Masa: ${w.minit} minit`,
+    `Fakta sifir dikuasai: ${mahir}`,
+    '',
+    r.kerapSalah.length ? `Perlu latihan: ${r.kerapSalah.map(k => `${formatFakta(k.fakta)} (salah ${k.salah})`).join(', ')}` : 'Tiada fakta yang kerap salah. Syabas!',
+    r.sifir.length ? `Purata masa: ${r.sifir.map(s => `Sifir ${s.sifir} ${s.purataMasa}s`).join(', ')}` : '',
+    '',
+    `Top 5 minggu ini: Rajin ${kedudukan('rajin')} · Tepat ${kedudukan('tepat')} · Pantas ${kedudukan('pantas')}`,
+    '',
+    'Learn Your Mission. Master Your Sifir!'
+  ].filter((x, i, arr) => !(x === '' && arr[i - 1] === '')).join('\n');
+}
+SKRIN.laporan = d => {
+  const p = peranti(); const asas = p.anak.find(x => x.id === d.anakId) || {};
+  const atas = `<div class="baris"><button class="btn-ikon" data-act="kePanel" aria-label="Kembali">${IKON.kiri}</button>
+    ${avatarHTML(asas.avatar, 'sederhana')}<div class="ruang"><div class="label">LAPORAN PENCAPAIAN</div><div class="tajuk" style="font-size:18px">Ejen ${esc(asas.namaEjen || '')}</div></div></div>`;
+  if (d.ralat) return `<div class="skrin grid-bg">${atas}<div class="mesej">${esc(d.ralat)}</div><button class="btn" data-act="lihatLaporan" data-id="${esc(d.anakId)}">CUBA LAGI</button></div>`;
+  if (!d.r) return `<div class="skrin grid-bg">${atas}<div class="teks-redup" style="text-align:center;padding:40px 0">Menyusun laporan rahsia…</div></div>`;
+  const r = d.r, w = r.mingguIni, a = r.anak;
+  const peta = {}; r.peta.forEach(k => { peta[k.fakta] = k; });
+  const mahir = r.peta.filter(k => k.status === 'Mahir').length;
+  const baris = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const kat = d.kat || 'rajin';
+  const lbLabel = { rajin: ['Paling Rajin', x => x.soalan + ' soalan'], tepat: ['Paling Tepat', x => x.betul + ' betul'], pantas: ['Paling Pantas', x => x.purataMasa + ' s'] };
+  const lb = (r.leaderboard[kat] || []);
+  const maksMasa = Math.max(3, ...r.sifir.map(s => s.purataMasa));
+  return `<div class="skrin grid-bg">${atas}
+    <div class="teks-redup" style="font-size:13px">${esc(a.pangkat)} · Sifir semasa: ${esc(a.sifirSemasa)} · Minggu ${esc(w.minggu)}${a.dikunci ? ' · <b style="color:var(--oren)">Akaun dikunci</b>' : ''}</div>
+    ${d.mesej ? `<div class="mesej ${d.ok ? 'ok' : ''}">${esc(d.mesej)}</div>` : ''}
+
+    <div class="label redup">MINGGU INI</div>
+    <div class="grid-stat">
+      <div><b>${w.soalan}</b><small>Soalan dijawab</small></div>
+      <div><b>${w.ketepatan}%</b><small>Ketepatan</small></div>
+      <div><b>${w.sesi}</b><small>Sesi</small></div>
+      <div><b>${w.minit}</b><small>Minit</small></div>
+    </div>
+
+    <div class="baris"><div class="label redup">PETA SIFIR</div><div class="ruang"></div><div style="font-size:12px;color:var(--cyan)">${mahir} fakta dikuasai</div></div>
+    <div class="kad" style="padding:10px">
+      <div class="peta-sifir" role="table" aria-label="Peta sifir">
+        <div class="ps-sel ps-tajuk" role="columnheader">×</div>${baris.map(k => `<div class="ps-sel ps-tajuk" role="columnheader">${k}</div>`).join('')}
+        ${baris.map(n => `<div class="ps-sel ps-tajuk" role="rowheader">${n}</div>${baris.map(k => {
+          const f = peta[`${k}x${n}`]; const s = f && STATUS_FAKTA[f.status];
+          return `<div class="ps-sel ${s ? s.kelas : 'kosong'}" role="cell" title="${k} × ${n}${f ? ': ' + f.status + ', betul ' + f.betul + ', salah ' + f.salah + ', purata ' + f.purataMasa + ' s' : ': belum cuba'}">${s ? s.ikon : ''}</div>`;
+        }).join('')}`).join('')}
+      </div>
+      <div class="ps-petunjuk"><span><i class="ps-sel mahir">${STATUS_FAKTA.Mahir.ikon}</i>Mahir</span><span><i class="ps-sel belajar">•</i>Sedang belajar</span><span><i class="ps-sel salah">!</i>Kerap salah</span><span><i class="ps-sel kosong"></i>Belum cuba</span></div>
+      <div class="teks-redup" style="font-size:12px;margin-top:6px">Baris = sifir, lajur = didarab dengan. Mahir bermaksud betul 3 kali berturut-turut.</div>
+    </div>
+
+    <div class="label redup">PERLU LATIHAN (KERAP SALAH)</div>
+    ${r.kerapSalah.length ? `<div style="display:flex;flex-direction:column;gap:6px">${r.kerapSalah.map((k, i) => `<div class="baris-lb"><span class="no" style="color:var(--oren)">${i + 1}</span><span class="nm orb">${formatFakta(k.fakta)} = ${k.fakta.split('x').reduce((x, y) => x * y, 1)}</span><span style="font-size:13px;color:var(--redup)">salah ${k.salah} · ${k.purataMasa} s</span></div>`).join('')}</div>`
+      : '<div class="kad teks-redup">Tiada fakta yang kerap salah setakat ini.</div>'}
+
+    <div class="label redup">PURATA MASA MENJAWAB</div>
+    ${r.sifir.length ? `<div class="kad" style="display:flex;flex-direction:column;gap:10px">${r.sifir.sort((x, y) => Number(x.sifir) - Number(y.sifir)).map(s => `
+      <div><div class="baris" style="font-size:13px"><b>Sifir ${esc(s.sifir)}</b><span class="ruang"></span><span style="color:var(--redup)">${s.mahir}/${s.fakta} mahir · <b style="color:#fff">${s.purataMasa} s</b></span></div>
+      <div class="bar-masa"><div style="width:${Math.max(4, s.purataMasa / maksMasa * 100)}%;background:${s.purataMasa <= 3 ? 'var(--hijau)' : s.purataMasa <= 6 ? 'var(--cyan)' : 'var(--oren)'}"></div></div></div>`).join('')}
+      <div class="teks-redup" style="font-size:12px">Hijau: 3 saat atau kurang (sasaran Elit). Biru: hingga 6 saat. Oren: lebih 6 saat.</div></div>`
+      : '<div class="kad teks-redup">Belum ada soalan dijawab.</div>'}
+
+    <div class="label redup">TOP 5 MINGGU INI</div>
+    <div class="tab">${Object.keys(lbLabel).map(x => `<button class="${x === kat ? 'aktif' : ''}" data-act="tabLapor" data-kat="${x}">${lbLabel[x][0]}</button>`).join('')}</div>
+    ${lb.length ? `<div style="display:flex;flex-direction:column;gap:6px">${lb.map((x, i) => `<div class="baris-lb${x.anakId === a.id ? ' saya' : ''}"><span class="no" style="color:${['#F5C451', '#C9D6EA', '#E0A374', '#8FA3C8', '#8FA3C8'][i]}">${i + 1}</span>${avatarHTML(x.avatar, 'kecil')}<span class="nm">Ejen ${esc(x.namaEjen)}</span><span class="sk">${lbLabel[kat][1](x)}</span></div>`).join('')}</div>`
+      : `<div class="kad teks-redup">${kat === 'pantas' ? `Belum ada ejen layak (minimum ${r.leaderboard.minSoalanPantas} soalan seminggu).` : 'Belum ada data minggu ini.'}</div>`}
+
+    <div class="label redup">TINDAKAN</div>
+    <button class="btn hijau" data-act="kongsiWA">KONGSI KE WHATSAPP</button>
+    <button class="btn garis" data-act="salinLaporan">SALIN LAPORAN</button>
+    ${a.dikunci ? `<button class="btn emas" data-act="bukaKunciLapor">BUKA KUNCI AKAUN</button>` : ''}
+    <div class="kad"><b>Tukar watak ejen</b><div class="pilih-avatar" style="margin-top:10px">${AVATAR.map(x => `<button class="${cariAvatar(a.avatar).id === x.id ? 'aktif' : ''}" data-act="tukarAvatar" data-id="${x.id}" aria-label="Watak ${x.id}">${avatarHTML(x.id, 'sederhana')}</button>`).join('')}</div></div>
+    <button class="btn-teks" style="color:var(--oren);align-self:center" data-act="resetAnak">Set semula kemajuan anak ini</button>
+  </div>`;
+};
+async function lihatLaporan(anakId, tambahan = {}) {
+  const p = peranti();
+  tunjuk('laporan', { anakId });
+  if (!navigator.onLine) return tunjuk('laporan', { anakId, ralat: 'Laporan perlukan internet. Sambung internet dan cuba lagi.' });
+  try {
+    await hantarQueue();
+    const r = await api('laporan', { token: p.tokenLaporan, anakId });
+    const q = peranti(); const x = q.anak.find(z => z.id === anakId);
+    if (x) { Object.assign(x, { pangkat: r.anak.pangkat, sifirSemasa: r.anak.sifirSemasa, dikunci: r.anak.dikunci, avatar: r.anak.avatar }); simpan('peranti', q); }
+    if (st.skrin === 'laporan') tunjuk('laporan', Object.assign({ anakId, r }, tambahan));
+  } catch (e) {
+    if (semakOTPTamat(e)) return;
+    tunjuk('laporan', { anakId, ralat: e.pelayan ? e.message : 'Tak dapat sambung ke markas. Cuba lagi.' });
+  }
+}
+async function salinTeks(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) { /* */ }
+    ta.remove(); return ok;
+  }
+}
 
 /* ---------- tindakan ---------- */
 function bacaInput(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
@@ -888,6 +1003,33 @@ const TINDAKAN = {
     catch (e) { semakOTPTamat(e) || tunjuk('panel', { mesej: e.pelayan ? e.message : 'Tiada sambungan internet.' }); }
   },
   mulaDariPanel() { tunjuk('pilihEjen'); },
+  lihatLaporan(d) { lihatLaporan(d.id); },
+  tabLapor(d) { tunjuk('laporan', Object.assign({}, st.data, { kat: d.kat, mesej: '' })); },
+  async salinLaporan() {
+    const ok = await salinTeks(teksLaporan(st.data.r));
+    tunjuk('laporan', Object.assign({}, st.data, { mesej: ok ? 'Laporan disalin. Tampal di WhatsApp atau emel.' : 'Tak dapat salin. Cuba butang Kongsi ke WhatsApp.', ok }));
+  },
+  kongsiWA() { window.open('https://wa.me/?text=' + encodeURIComponent(teksLaporan(st.data.r)), '_blank'); },
+  async bukaKunciLapor() {
+    const id = st.data.anakId; const p = peranti();
+    try { const r = await api('bukaKunci', { token: p.tokenLaporan, anakId: id }); p.anak = r.anak; simpan('peranti', p); lihatLaporan(id, { mesej: 'Kunci dibuka.', ok: true }); }
+    catch (e) { semakOTPTamat(e) || tunjuk('laporan', Object.assign({}, st.data, { mesej: e.pelayan ? e.message : 'Tiada sambungan internet.' })); }
+  },
+  async tukarAvatar(d) {
+    const id = st.data.anakId; const p = peranti();
+    try { const r = await api('kemaskiniAnak', { token: p.tokenLaporan, anakId: id, avatar: d.id }); p.anak = r.anak; simpan('peranti', p); lihatLaporan(id, { mesej: 'Watak ejen ditukar.', ok: true }); }
+    catch (e) { semakOTPTamat(e) || tunjuk('laporan', Object.assign({}, st.data, { mesej: e.pelayan ? e.message : 'Tiada sambungan internet.' })); }
+  },
+  async resetAnak() {
+    const id = st.data.anakId; const p = peranti(); const a = p.anak.find(x => x.id === id);
+    if (!window.confirm(`Set semula kemajuan Ejen ${a ? a.namaEjen : ''}? Bintang, peta sifir dan pangkat akan bermula semula dari Ejen Pelatih.`)) return;
+    if (!window.confirm('Pasti? Tindakan ini tidak boleh dibatalkan. Rekod jawapan lama masih disimpan dalam Google Sheet.')) return;
+    try {
+      await api('resetKemajuan', { token: p.tokenLaporan, anakId: id });
+      try { localStorage.removeItem('sifir.kemajuan.' + id); } catch (x) { /* */ }
+      lihatLaporan(id, { mesej: 'Kemajuan telah diset semula. Telefon lain akan dikemas kini bila app dibuka dengan internet.', ok: true });
+    } catch (e) { semakOTPTamat(e) || tunjuk('laporan', Object.assign({}, st.data, { mesej: e.pelayan ? e.message : 'Tiada sambungan internet.' })); }
+  },
   keSuara() { cariSuara(); tunjuk('suara'); },
   pilihSuara(d) { const t = ambil('suara', {}); t.uri = d.uri; simpan('suara', t); cariSuara(); render(); cakap(AYAT_UJI); },
   ujiSuara() { cakap(AYAT_UJI); },
@@ -907,6 +1049,13 @@ async function segarAnak() {
   try {
     const r = await api('senaraiAnak', { token: p.tokenPeranti });
     const q = peranti(); q.anak = r.anak; simpan('peranti', q);
+    // kemajuan diset semula oleh ibu bapa di telefon lain
+    if (!ambil('queue', []).length) r.anak.forEach(x => {
+      const k = ambil('kemajuan.' + x.id, null);
+      if (k && String(x.sifirSemasa) === '1' && x.pangkat === 'Ejen Pelatih' && Object.values(k.sifir).some(z => z.langkah === 'lulus')) {
+        try { localStorage.removeItem('sifir.kemajuan.' + x.id); } catch (e) { /* */ }
+      }
+    });
     if (st.skrin === 'pilihEjen') render();
   } catch (e) { /* abaikan */ }
 }
