@@ -1,0 +1,801 @@
+/* S.I.F.I.R – Secret Intelligence Faiqa's Incredible Race
+ * App utama (fasa 1: Ejen Pelatih). Bahasa Melayu.
+ */
+'use strict';
+
+const API = 'https://script.google.com/macros/s/AKfycbwCcOz_RBGgEWhuRCpkU88jB7XV0lVDQEQv0KHIRrt1lvY5P6q0IQQixJOmQ0Ta6wYsxg/exec';
+const VERSI = '1.0.0';
+const PELATIH = [1, 2, 5, 10];
+const LANGKAH = ['faham', 'irama', 'latih', 'ujian'];
+const NAMA_LANGKAH = { faham: 'Faham', irama: 'Irama', latih: 'Latih', ujian: 'Ujian', lulus: 'Lulus' };
+
+/* ---------- ikon ---------- */
+const S = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IKON = {
+  kanan: S('<path d="M5 12h14M13 6l6 6-6 6"/>', 2.6),
+  kiri: S('<path d="M19 12H5M11 6l-6 6 6 6"/>', 2.4),
+  tutup: S('<path d="M6 6l12 12M18 6L6 18"/>', 2.4),
+  kunci: S('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  bunyi: S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>'),
+  senyap: S('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>'),
+  markas: S('<path d="M12 2l8 4.5v11L12 22l-8-4.5v-11z"/>'),
+  top: S('<path d="M6 20V10M12 20V4M18 20v-7"/>'),
+  orang: S('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+  main: S('<path d="M7 4l13 8-13 8z"/>'),
+  betul: S('<path d="M5 12l5 5 9-10"/>', 3),
+  awan: S('<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>')
+};
+const BINTANG = (isi = true) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="${isi ? '#F5C451' : 'none'}" stroke="#F5C451" stroke-width="1.5"/></svg>`;
+const OBJEK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" fill="#22E4FF"/></svg>`;
+const TITIK = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#22E4FF"/></svg>`;
+
+const GAJET = [
+  { id: 'jam', nama: 'Jam Ejen', svg: S('<rect x="7" y="2" width="10" height="4" rx="1"/><rect x="7" y="18" width="10" height="4" rx="1"/><circle cx="12" cy="12" r="6"/><path d="M12 9v3l2 1.5"/>') },
+  { id: 'spek', nama: 'Spek Hologram', svg: S('<circle cx="6.5" cy="13" r="3.5"/><circle cx="17.5" cy="13" r="3.5"/><path d="M10 13h4M3 13l1.5-5H7M21 13l-1.5-5H17"/>') },
+  { id: 'gasing', nama: 'Gasing Turbo', svg: S('<path d="M12 2v4M5 9h14l-7 12z"/><path d="M8 12.5h8"/>') },
+  { id: 'yoyo', nama: 'Yoyo Laser', svg: S('<circle cx="12" cy="15" r="6"/><circle cx="12" cy="15" r="2"/><path d="M12 9V2"/>') },
+  { id: 'papan', nama: 'Papan Luncur Udara', svg: S('<rect x="2" y="8" width="20" height="5" rx="2.5"/><path d="M6 16l-1 3M12 16v4M18 16l1 3"/>') },
+  { id: 'dron', nama: 'Dron Mini', svg: S('<rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11L6 8M15 11l3-3M9 13l-3 3M15 13l3 3"/><circle cx="5" cy="7" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="19" cy="17" r="2"/>') },
+  { id: 'kasut', nama: 'Kasut Roket', svg: S('<path d="M3 16h15a3 3 0 0 0 3-3l-6-1-3-6H6l-3 6z"/><path d="M6 19l-2 3M10 19l-1 3"/>') },
+  { id: 'pen', nama: 'Pen Pengimbas', svg: S('<path d="M4 20l3-1 11-11-2-2L5 17z"/><path d="M15 5l4 4"/><path d="M18 14c1.5 1 2.5 2.3 2.5 4"/>') },
+  { id: 'beg', nama: 'Beg Jet', svg: S('<rect x="7" y="3" width="10" height="14" rx="3"/><path d="M9 17l-1 4M15 17l1 4M10 8h4"/>') }
+];
+const AVATAR = [
+  { id: 'faiqa', img: 'ejen-faiqa.jpg' },
+  { id: 'cyan', warna: '#22E4FF' }, { id: 'ungu', warna: '#A78BFA' }, { id: 'emas', warna: '#F5C451' },
+  { id: 'hijau', warna: '#3BFF9E' }, { id: 'merah', warna: '#FF7AA8' }, { id: 'oren', warna: '#FFB86B' }
+];
+
+/* ---------- storan ---------- */
+const ambil = (k, d) => { try { const v = localStorage.getItem('sifir.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const simpan = (k, v) => { try { localStorage.setItem('sifir.' + k, JSON.stringify(v)); } catch (e) { /* storan penuh */ } };
+
+/* ---------- utiliti ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rawak = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const tunggu = ms => new Promise(r => setTimeout(r, ms));
+const hariIni = () => new Date().toLocaleDateString('en-CA');
+async function sha(teks) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(teks));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+function toast(m) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = m;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+
+async function api(action, data = {}) {
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action }, data)) });
+  const j = await r.json();
+  if (!j.ok) { const e = new Error(j.ralat || 'Ralat pelayan'); e.pelayan = true; throw e; }
+  return j;
+}
+
+/* ---------- bunyi & suara ---------- */
+let audio;
+function bunyi(jenis) {
+  if (!ambil('bunyi', true)) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const nota = { betul: [660, 880], salah: [330, 262], menang: [523, 659, 784, 1047], klik: [740] }[jenis] || [600];
+    nota.forEach((f, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      const t = audio.currentTime + i * 0.11;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.22);
+    });
+  } catch (e) { /* tiada audio */ }
+}
+let suaraBM = null;
+function cariSuara() {
+  if (!('speechSynthesis' in window)) return;
+  const v = speechSynthesis.getVoices();
+  suaraBM = v.find(x => /^ms/i.test(x.lang)) || v.find(x => /^id/i.test(x.lang)) || null;
+}
+if ('speechSynthesis' in window) { cariSuara(); speechSynthesis.onvoiceschanged = cariSuara; }
+function cakap(teks, laju = 0.92) {
+  return new Promise(res => {
+    if (!ambil('bunyi', true) || !('speechSynthesis' in window)) return res();
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(teks).replace(/×/g, ' darab '));
+      u.lang = suaraBM ? suaraBM.lang : 'ms-MY'; if (suaraBM) u.voice = suaraBM;
+      u.rate = laju; u.pitch = 1.1;
+      u.onend = res; u.onerror = res; speechSynthesis.speak(u);
+      setTimeout(res, Math.min(5000, 900 + String(teks).length * 80));
+    } catch (e) { res(); }
+  });
+}
+
+/* ---------- keadaan ---------- */
+const st = { skrin: 'splash', data: {} };
+let lepasRender = null;
+
+function peranti() { return ambil('peranti', null); }
+function anakAktif() {
+  const p = peranti(); const id = ambil('anakAktif', null);
+  return p && p.anak ? p.anak.find(a => a.id === id) : null;
+}
+function tetapan(k, d) { const t = ambil('tetapan', {}); return t[k] !== undefined && t[k] !== '' ? t[k] : d; }
+
+function kemajuan(anak) {
+  const k = ambil('kemajuan.' + anak.id, null);
+  if (k) return k;
+  // peranti baharu: anggap sifir sebelum SifirSemasa sudah lulus
+  const baru = { sifir: {}, fakta: {}, xp: 0, minit: {} };
+  const semasa = Number(anak.sifirSemasa || 1);
+  const idx = PELATIH.indexOf(semasa);
+  PELATIH.forEach((n, i) => {
+    if ((idx > -1 && i < idx) || (idx === -1 && semasa !== 1 && anak.pangkat !== 'Ejen Pelatih')) baru.sifir[n] = { langkah: 'lulus', bintang: 1 };
+  });
+  simpan('kemajuan.' + anak.id, baru);
+  return baru;
+}
+function simpanKemajuan(anak, k) { simpan('kemajuan.' + anak.id, k); }
+function sifirSemasa(k) { return PELATIH.find(n => !k.sifir[n] || k.sifir[n].langkah !== 'lulus'); }
+function langkahSifir(k, n) { return (k.sifir[n] && k.sifir[n].langkah) || 'faham'; }
+
+/* ---------- render ---------- */
+function tunjuk(skrin, data = {}) {
+  st.skrin = skrin; st.data = data;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  render();
+  window.scrollTo(0, 0);
+}
+function render() {
+  const fn = SKRIN[st.skrin] || SKRIN.splash;
+  document.getElementById('app').innerHTML = fn(st.data);
+  if (lepasRender) { const f = lepasRender; lepasRender = null; f(); }
+}
+function mimi(teks, sebut = true) {
+  if (sebut) { const t = teks; const sebelum = lepasRender; lepasRender = () => { if (sebelum) sebelum(); cakap(t); }; }
+  return `<div class="mimi"><div class="muka hex">M</div><div class="cakap"><small>CIKGU MIMI</small><p>${esc(teks)}</p></div></div>`;
+}
+function avatarHTML(id, besar = false) {
+  const a = AVATAR.find(x => x.id === id) || AVATAR[1];
+  if (a.img) return `<div class="avatar${besar ? ' besar' : ''}"><img src="${a.img}" alt=""></div>`;
+  return `<div class="avatar${besar ? ' besar' : ''}" style="background:${a.warna};border-color:${a.warna}">E</div>`;
+}
+function bintangHTML(n) { return '★'.repeat(n) + '☆'.repeat(3 - n); }
+function btnBunyi() {
+  const on = ambil('bunyi', true);
+  return `<button class="btn-ikon" data-act="bunyi" aria-label="${on ? 'Senyapkan bunyi' : 'Hidupkan bunyi'}">${on ? IKON.bunyi : IKON.senyap}</button>`;
+}
+
+const SKRIN = {};
+
+/* ===== 1. Skrin pembuka ===== */
+SKRIN.splash = () => `
+<div class="skrin splash">
+  <img class="hero" src="ejen-faiqa.jpg" alt="Ejen dalam sut taktikal ungu memegang hologram 7 × 8">
+  <div class="scrim"></div><div class="scan"></div>
+  <div class="status-pil"><span class="titik${navigator.onLine ? '' : ' merah'}"></span>${navigator.onLine ? 'SISTEM AKTIF · AKSES DISAHKAN' : 'MOD OFFLINE · MISI DIBENARKAN'}</div>
+  <div class="isi">
+    <div class="label emas">FAIL RAHSIA #07</div>
+    <h1 class="logo" style="margin-top:6px">S.I.F.I.R</h1>
+    <div style="margin-top:10px;font-size:13px;font-weight:600;color:var(--redup)">Secret Intelligence Faiqa's Incredible Race</div>
+    <div style="margin-top:14px;font-size:17px;font-weight:700">Learn Your Mission. <span style="color:var(--cyan)">Master Your Sifir!</span></div>
+    <button class="btn" style="margin-top:26px" data-act="mula">MULAKAN MISI ${IKON.kanan}</button>
+    <button class="btn-teks" style="margin-top:12px" data-act="keIbuBapa">${IKON.kunci} Log Masuk Ibu Bapa</button>
+    <div style="font-size:11px;color:var(--redup2);margin-top:4px">v${VERSI}</div>
+  </div>
+</div>`;
+
+/* ===== 2. Pilih ejen ===== */
+SKRIN.pilihEjen = () => {
+  const p = peranti();
+  if (!p || !p.anak || !p.anak.length) {
+    return `<div class="skrin grid-bg">
+      <div class="baris"><button class="btn-ikon" data-act="keSplash" aria-label="Kembali">${IKON.kiri}</button><div class="label">PILIH EJEN</div></div>
+      ${mimi(p ? 'Belum ada ejen. Minta ibu bapa tambah nama kamu.' : 'Telefon ini belum didaftar. Minta ibu bapa log masuk dulu.')}
+      <button class="btn" data-act="keIbuBapa">LOG MASUK IBU BAPA</button>
+    </div>`;
+  }
+  return `<div class="skrin grid-bg">
+    <div class="baris"><button class="btn-ikon" data-act="keSplash" aria-label="Kembali">${IKON.kiri}</button><div class="label">PILIH EJEN</div><div class="ruang"></div>${btnBunyi()}</div>
+    ${mimi('Siapa ejen hari ini? Tekan nama kamu.')}
+    <div class="senarai-ejen">
+      ${p.anak.map(a => `<button class="kad-ejen" data-act="pilihAnak" data-id="${esc(a.id)}">${avatarHTML(a.avatar, true)}<span>Ejen ${esc(a.namaEjen)}</span><small>${esc((a.pangkat || 'Ejen Pelatih').toUpperCase())}</small>${a.dikunci ? `<small style="color:var(--oren)">DIKUNCI</small>` : ''}</button>`).join('')}
+    </div>
+  </div>`;
+};
+
+/* ===== 3. Kata laluan gambar ===== */
+function gridGajet(pilihan, act) {
+  return `<div class="grid-gajet">${GAJET.map(g => {
+    const i = pilihan.indexOf(g.id);
+    return `<button class="gajet${i > -1 ? ' pilih' : ''}" data-act="${act}" data-id="${g.id}" aria-label="${g.nama}">${i > -1 ? `<span class="no">${i + 1}</span>` : ''}${g.svg}<span>${g.nama}</span></button>`;
+  }).join('')}</div>`;
+}
+function slotGajet(pilihan) {
+  return `<div class="slot-gajet">${[0, 1].map(i => { const g = GAJET.find(x => x.id === pilihan[i]); return `<div class="slot${g ? ' isi' : ''}">${g ? g.svg : ''}</div>`; }).join('')}</div>`;
+}
+SKRIN.kataLaluan = d => {
+  const a = anakAktif(); const pil = d.pilih || [];
+  return `<div class="skrin grid-bg">
+    <div class="baris"><button class="btn-ikon" data-act="keEjen" aria-label="Kembali">${IKON.kiri}</button>
+      ${avatarHTML(a.avatar)}<div><div class="label emas">KOD AKSES</div><div class="tajuk">Ejen ${esc(a.namaEjen)}</div></div></div>
+    ${mimi(d.mesej || 'Pilih 2 gajet rahsia kamu. Ikut turutan.', !d.mesej || d.sebut)}
+    ${slotGajet(pil)}
+    ${gridGajet(pil, 'pilihGajetMasuk')}
+    ${d.sibuk ? '<div class="teks-redup" style="text-align:center">Mengimbas kod…</div>' : ''}
+  </div>`;
+};
+
+/* ===== 4. Markas ===== */
+SKRIN.markas = () => {
+  const a = anakAktif(); if (!a) return SKRIN.pilihEjen();
+  const k = kemajuan(a); const semasa = sifirSemasa(k);
+  const lulus = PELATIH.filter(n => k.sifir[n] && k.sifir[n].langkah === 'lulus').length;
+  const q = ambil('queue', []).length;
+  const misi = semasa
+    ? { tajuk: `Operasi Sifir ${semasa}`, sub: `Langkah: ${NAMA_LANGKAH[langkahSifir(k, semasa)]}`, ikon: '×' + semasa }
+    : { tajuk: 'Operasi Kod Degil', sub: 'Ulang kaji soalan yang kamu selalu salah.', ikon: '!' };
+  const xp = k.xp || 0;
+  return `<div class="skrin grid-bg">
+    <div class="baris">
+      ${avatarHTML(a.avatar)}
+      <div class="ruang"><div class="label emas">${esc((a.pangkat || 'Ejen Pelatih').toUpperCase())} · ${xp} XP</div>
+        <div class="tajuk" style="font-size:18px">EJEN ${esc(String(a.namaEjen).toUpperCase())}</div>
+        <div class="bar-xp"><div style="width:${Math.min(100, (xp % 500) / 5)}%"></div></div></div>
+      ${btnBunyi()}
+    </div>
+    <div class="panel potong">
+      <div class="baris"><div class="label" style="display:flex;align-items:center;gap:8px"><span class="titik merah"></span>MISI HARI INI</div><div class="ruang"></div><div style="font-size:12px;color:var(--redup)">7–10 minit</div></div>
+      <div class="baris" style="margin-top:12px">
+        <div class="hex orb" style="width:70px;height:70px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--cyan),#7C5CFF);font-weight:900;font-size:26px;color:var(--bg)">${misi.ikon}</div>
+        <div><div class="tajuk" style="font-size:18px">${misi.tajuk}</div><div class="teks-redup">${misi.sub}</div></div>
+      </div>
+      <button class="btn" style="margin-top:14px" data-act="misiHariIni">TERIMA MISI</button>
+    </div>
+    <div>
+      <div class="label redup">PANGKAT EJEN</div>
+      <div class="grid3" style="margin-top:10px">
+        <div class="pangkat aktif"><span style="color:var(--cyan)">${IKON.markas.replace('<svg', '<svg width="26" height="26"')}</span><b>PELATIH</b><small>Sifir 1, 2, 5, 10</small><em>${lulus}/4 LULUS</em></div>
+        <div class="pangkat"><span style="color:var(--ungu)">${IKON.markas.replace('<svg', '<svg width="26" height="26"')}</span><b>LAPANGAN</b><small>Sifir 3, 4, 8</small><em>${lulus === 4 ? 'AKAN DIBUKA' : 'KUNCI'}</em></div>
+        <div class="pangkat"><span style="color:var(--emas)">${IKON.markas.replace('<svg', '<svg width="26" height="26"')}</span><b>ELIT</b><small>Sifir 6, 7, 9</small><em>KUNCI</em></div>
+      </div>
+    </div>
+    <div>
+      <div class="baris"><div class="label redup">PETA MISI PELATIH</div><div class="ruang"></div><div class="sync">${navigator.onLine ? '' : IKON.awan.replace('<svg', '<svg width="14" height="14"')}${q ? `${q} misi belum dihantar` : 'Semua data disimpan'}</div></div>
+      <div class="peta" style="margin-top:10px">
+        ${PELATIH.map(n => {
+          const s = k.sifir[n]; const isLulus = s && s.langkah === 'lulus'; const isSemasa = n === semasa;
+          const kelas = isLulus ? 'lulus' : isSemasa ? 'semasa' : 'kunci';
+          return `<button class="nod ${kelas}" data-act="pilihSifir" data-n="${n}" ${!isLulus && !isSemasa ? 'disabled' : ''}><b>${n}</b><small>${isLulus ? `<span class="bintang">${bintangHTML(s.bintang || 1)}</span>` : isSemasa ? NAMA_LANGKAH[langkahSifir(k, n)] : 'Kunci'}</small></button>`;
+        }).join('')}
+      </div>
+    </div>
+    <nav class="nav" aria-label="Navigasi">
+      <button class="aktif" data-act="keMarkas">${IKON.markas.replace('<svg', '<svg width="22" height="22"')}Markas</button>
+      <button data-act="keTop">${IKON.top.replace('<svg', '<svg width="22" height="22"')}Top 5</button>
+      <button data-act="tukarEjen">${IKON.orang.replace('<svg', '<svg width="22" height="22"')}Tukar Ejen</button>
+    </nav>
+  </div>`;
+};
+
+/* ===== 5. Misi: bina soalan ===== */
+function pilihanJawapan(betul, n) {
+  const calon = rawak([betul + n, betul - n, betul + 1, betul - 1, betul + 2, betul + n + 1, betul + 10])
+    .filter((x, i, arr) => x > 0 && x !== betul && arr.indexOf(x) === i);
+  return rawak([betul, calon[0], calon[1]]);
+}
+function soalanDarab(k, n) {
+  const h = k * n;
+  return { teks: `${k} × ${n}`, k, n, betul: h, pilihan: pilihanJawapan(h, n), fakta: `${k}x${n}`, jenis: 'darab' };
+}
+function soalanCorak(n) {
+  const gandaan = rawak([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => x * n)).slice(0, 2);
+  let bukan; do { bukan = Math.floor(Math.random() * (n * 10)) + 3; } while (bukan % n === 0);
+  return { teks: `Yang mana BUKAN jawapan sifir ${n}?`, panjang: true, n, betul: bukan, pilihan: rawak([gandaan[0], gandaan[1], bukan]), fakta: null, jenis: 'corak' };
+}
+function faktaLemah(k, had) {
+  return Object.keys(k.fakta).filter(f => k.fakta[f].s > 0 && k.fakta[f].t < 3)
+    .sort((a, b) => k.fakta[b].s - k.fakta[a].s).slice(0, had)
+    .map(f => { const [x, y] = f.split('x').map(Number); return soalanDarab(x, y); });
+}
+
+function mulaMisi(n, langkah) {
+  const a = anakAktif(); const k = kemajuan(a);
+  const m = { n, langkah, mula: new Date().toISOString(), jawapan: [], idx: 0, betul: 0, cubaSemula: [], masaSoalan: Date.now() };
+  if (langkah === 'faham') {
+    m.kad = n === 10 ? [1, 2, 3] : n === 1 ? [2, 3, 5] : [2, 3, 4];
+    m.fasaKad = 'tunjuk';
+  } else if (langkah === 'irama') {
+    m.soalan = rawak([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3).map(x => Object.assign(soalanDarab(x, n), { jenis: 'irama' }));
+    m.fasa = 'dengar';
+  } else if (langkah === 'latih') {
+    let s = rawak([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, 8).map(x => soalanDarab(x, n));
+    const lemah = faktaLemah(k, 2).filter(q => q.n !== n);
+    s = s.slice(0, 8 - lemah.length).concat(lemah);
+    if ([2, 5, 10].includes(n)) s.splice(4, 0, soalanCorak(n));
+    while (s.length < 10) s.push(soalanDarab(Math.ceil(Math.random() * 10), n));
+    m.soalan = s;
+  } else if (langkah === 'ujian') {
+    m.soalan = rawak([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).map(x => soalanDarab(x, n));
+  } else if (langkah === 'degil') {
+    let s = faktaLemah(k, 10);
+    if (s.length < 10) s = s.concat(rawak(PELATIH.flatMap(p => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => [x, p]))).slice(0, 10 - s.length).map(([x, p]) => soalanDarab(x, p)));
+    m.soalan = rawak(s);
+  }
+  st.misi = m;
+  tunjuk(langkah === 'faham' ? 'faham' : langkah === 'irama' ? 'irama' : 'soalan');
+}
+
+function hudMisi(tajuk, jumlah, idx, status) {
+  return `<div class="hud">
+    <button class="btn-ikon" data-act="keluarMisi" aria-label="Keluar misi">${IKON.tutup}</button>
+    <div class="ruang"><div class="label" style="display:flex;justify-content:space-between"><span>${tajuk}</span><span>${Math.min(idx + 1, jumlah)}/${jumlah}</span></div>
+      <div class="progress">${Array.from({ length: jumlah }, (_, i) => `<i class="${status[i] === true ? 'ok' : status[i] === false ? 'x' : i === idx ? 'now' : ''}"></i>`).join('')}</div></div>
+    ${btnBunyi()}
+  </div>`;
+}
+
+/* ===== 5a. Faham ===== */
+function visualKumpulan(k, n, nyala = -1, jumlahNyala = false) {
+  const obj = n >= 10 ? TITIK : OBJEK;
+  return `<div class="kumpulan-wrap">${Array.from({ length: k }, (_, i) =>
+    `<div class="kumpulan${n >= 10 ? ' kecil' : ''}${i <= nyala ? ' nyala' : ''}">${i <= nyala && jumlahNyala ? `<span class="kira">${(i + 1) * n}</span>` : ''}${obj.repeat(n)}</div>`).join('')}</div>`;
+}
+SKRIN.faham = () => {
+  const m = st.misi; const k = m.kad[m.idx]; const n = m.n;
+  const status = m.kad.map((_, i) => i < m.idx ? true : undefined);
+  let isi;
+  if (m.fasaKad === 'tunjuk') {
+    isi = `${mimi(`Ada ${k} kumpulan. Setiap kumpulan ada ${n}.`)}
+      ${visualKumpulan(k, n)}
+      <button class="btn" data-act="kira">JOM KIRA ${IKON.main}</button>`;
+  } else if (m.fasaKad === 'kira') {
+    isi = `${mimi('Kira sama-sama…', false)}${visualKumpulan(k, n, m.nyala, true)}`;
+  } else {
+    isi = `${mimi(`${k} kumpulan ${n}, jadi ${k * n}!`)}
+      ${visualKumpulan(k, n, k - 1, true)}
+      <div class="persamaan">${k} × ${n} = ${k * n}</div>
+      <button class="btn" data-act="kadSeterusnya">${m.idx < m.kad.length - 1 ? 'SETERUSNYA' : 'SELESAI'} ${IKON.kanan}</button>`;
+  }
+  return `<div class="skrin grid-bg">${hudMisi(`FAHAM · SIFIR ${n}`, m.kad.length, m.idx, status)}${isi}</div>`;
+};
+async function jalanKira() {
+  const m = st.misi; const k = m.kad[m.idx];
+  m.fasaKad = 'kira';
+  for (let i = 0; i < k; i++) {
+    if (st.skrin !== 'faham' || st.misi !== m) return;
+    m.nyala = i; render(); bunyi('klik');
+    await Promise.all([cakap(String((i + 1) * m.n), 1), tunggu(750)]);
+  }
+  if (st.skrin !== 'faham' || st.misi !== m) return;
+  m.fasaKad = 'jawapan'; render(); bunyi('betul');
+}
+
+/* ===== 5b. Irama ===== */
+SKRIN.irama = () => {
+  const m = st.misi; const n = m.n;
+  if (m.fasa === 'dengar' || m.fasa === 'main') {
+    return `<div class="skrin grid-bg">${hudMisi(`IRAMA · SIFIR ${n}`, m.soalan.length, -1, [])}
+      ${mimi(m.fasa === 'main' ? 'Dengar dan sebut sama-sama!' : 'Jom dengar irama sifir. Ikut sebut ya!', m.fasa !== 'main')}
+      <div class="jadual">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(x => `<div class="${m.baris === x ? 'nyala' : ''}">${x} × ${n} = ${x * n}</div>`).join('')}</div>
+      ${m.fasa === 'dengar' ? `<button class="btn" data-act="mainIrama">MAIN IRAMA ${IKON.main}</button>
+        ${m.sudahDengar ? `<button class="btn garis" data-act="iramaKuiz">SAYA SEDIA ${IKON.kanan}</button>` : ''}` : ''}
+    </div>`;
+  }
+  return SKRIN.soalan();
+};
+async function mainIrama() {
+  const m = st.misi; m.fasa = 'main'; render();
+  for (let x = 1; x <= 10; x++) {
+    if (st.skrin !== 'irama' || st.misi !== m) return;
+    m.baris = x; render();
+    await Promise.all([cakap(`${m.n}, ${x}, ${x * m.n}`, 0.95), tunggu(1100)]);
+  }
+  if (st.misi !== m) return;
+  m.baris = 0; m.fasa = 'dengar'; m.sudahDengar = true; render();
+}
+
+/* ===== 5c. Soalan (Irama kuiz, Latih, Ujian, Kod Degil) ===== */
+const TAJUK_LANGKAH = { irama: 'IRAMA', latih: 'LATIH', ujian: 'UJIAN', degil: 'KOD DEGIL' };
+SKRIN.soalan = () => {
+  const m = st.misi; const q = m.soalan[m.idx];
+  const status = m.soalan.map((_, i) => m.jawapan[i] ? m.jawapan[i].betul : undefined);
+  const dijawab = m.pilih !== undefined;
+  const ujian = m.langkah === 'ujian';
+  let pesan;
+  if (!dijawab) {
+    pesan = m.langkah === 'irama' ? `Irama berhenti! ${q.n}, ${q.k}, berapa?` :
+      q.jenis === 'corak' ? `Sifir ${q.n}: cari nombor yang tak sama corak.` :
+      ujian ? 'Ujian! Pilih jawapan yang betul.' : 'Pilih jawapan yang betul.';
+  } else if (m.pilih === q.betul) {
+    pesan = rawak(['Hebat!', 'Betul! Bagus, Ejen!', 'Kod dipecahkan!', 'Tepat sekali!'])[0];
+  } else {
+    pesan = ujian ? `Jawapannya ${q.betul}. Tak apa, teruskan.` :
+      q.jenis === 'corak' ? `Hampir! ${q.betul} bukan dalam sifir ${q.n}.` :
+      `Hampir! ${q.k} kumpulan ${q.n}, jadi ${q.betul}.`;
+  }
+  const papar = q.panjang ? `<div class="soalan-teks">${esc(q.teks)}</div>` :
+    `<div class="label">KOD DISULITKAN</div><div class="soalan-besar" style="margin-top:6px">${q.teks}</div><div class="orb" style="margin-top:8px;font-weight:700;font-size:22px;color:${dijawab && m.pilih === q.betul ? 'var(--hijau)' : 'var(--emas)'}">= ${dijawab ? q.betul : '?'}</div>`;
+  const tunjukVisual = dijawab && m.pilih !== q.betul && !ujian && q.jenis !== 'corak' && q.k <= 6 && q.n <= 10;
+  return `<div class="skrin grid-bg">
+    ${hudMisi(`${TAJUK_LANGKAH[m.langkah]}${m.langkah !== 'degil' ? ' · SIFIR ' + m.n : ''}`, m.soalan.length, m.idx, status)}
+    <div class="holo"><div class="cincin"></div><div class="kotak hex">${papar}</div></div>
+    ${mimi(pesan)}
+    ${tunjukVisual ? visualKumpulan(q.k, q.n, q.k - 1, true) : ''}
+    <div class="pilihan">${q.pilihan.map(p => {
+      let kelas = '';
+      if (dijawab && p === q.betul) kelas = 'betul';
+      else if (dijawab && p === m.pilih) kelas = 'salah';
+      return `<button class="${kelas}" data-act="jawab" data-v="${p}" ${dijawab ? 'disabled' : ''}>${p}</button>`;
+    }).join('')}</div>
+    ${dijawab && m.pilih !== q.betul && !ujian ? `<button class="btn" data-act="soalanSeterusnya">FAHAM ${IKON.kanan}</button>` : ''}
+  </div>`;
+};
+function jawab(v) {
+  const m = st.misi; if (m.pilih !== undefined) return;
+  const q = m.soalan[m.idx];
+  const saat = Math.round((Date.now() - (m.masaSoalan || Date.now())) / 100) / 10;
+  m.pilih = v;
+  const betul = v === q.betul;
+  m.jawapan[m.idx] = { betul, saat };
+  if (betul) { m.betul++; bunyi('betul'); } else bunyi('salah');
+  m.rekod = m.rekod || [];
+  m.rekod.push({ masa: new Date().toISOString(), soalan: q.teks, sifir: q.n, fakta: q.fakta, jenis: q.jenis, jawapanBetul: q.betul, jawapanAnak: v, betul, saat });
+  // kemajuan tempatan
+  if (q.fakta) {
+    const a = anakAktif(); const k = kemajuan(a);
+    const f = k.fakta[q.fakta] || (k.fakta[q.fakta] = { b: 0, s: 0, t: 0 });
+    if (betul) { f.b++; f.t++; } else { f.s++; f.t = 0; }
+    if (betul) k.xp = (k.xp || 0) + 10;
+    simpanKemajuan(a, k);
+  }
+  if (!betul && (m.langkah === 'latih' || m.langkah === 'degil') && !m.cubaSemula.includes(q.teks) && q.jenis !== 'corak') {
+    m.cubaSemula.push(q.teks);
+    m.soalan.push(Object.assign({}, q, { pilihan: rawak(q.pilihan) }));
+  }
+  render();
+  if (betul || m.langkah === 'ujian') setTimeout(() => { if (st.misi === m && m.pilih === v) soalanSeterusnya(); }, betul ? 1000 : 1600);
+}
+function soalanSeterusnya() {
+  const m = st.misi; m.pilih = undefined; m.idx++;
+  if (m.idx >= m.soalan.length) return tamatMisi();
+  m.masaSoalan = Date.now(); render();
+}
+
+/* ===== 6. Tamat misi & simpan ===== */
+function tamatMisi() {
+  const m = st.misi; const a = anakAktif(); const k = kemajuan(a);
+  const n = m.n; const jumlah = m.rekod ? m.rekod.length : 0;
+  const tamat = new Date();
+  const minit = (tamat - new Date(m.mula)) / 60000;
+  k.minit = k.minit || {}; k.minit[hariIni()] = (k.minit[hariIni()] || 0) + minit;
+  let lulus = true, bintang = 0, pangkatBaru = null, sifirSemasaBaru = null;
+  const sifirObj = PELATIH.includes(n) ? (k.sifir[n] || (k.sifir[n] = { langkah: 'faham', bintang: 0 })) : { langkah: 'lulus' };
+  if (m.langkah === 'ujian') {
+    const perlu = Math.ceil(Number(tetapan('PeratusLulus', 0.8)) * m.soalan.length);
+    lulus = m.betul >= perlu;
+    bintang = !lulus ? 0 : m.betul === m.soalan.length ? 3 : m.betul >= perlu + 1 ? 2 : 1;
+    if (lulus) {
+      const lama = sifirObj.langkah === 'lulus';
+      sifirObj.langkah = 'lulus'; sifirObj.bintang = Math.max(sifirObj.bintang || 0, bintang);
+      k.xp = (k.xp || 0) + 50;
+      if (!lama) {
+        const seterus = sifirSemasa(k);
+        sifirSemasaBaru = seterus ? String(seterus) : '3';
+        if (!seterus) pangkatBaru = 'Ejen Lapangan';
+      }
+    }
+  } else if (m.langkah !== 'degil' && sifirObj.langkah !== 'lulus') {
+    const i = LANGKAH.indexOf(m.langkah);
+    if (LANGKAH.indexOf(sifirObj.langkah) <= i) sifirObj.langkah = LANGKAH[i + 1];
+  }
+  simpanKemajuan(a, k);
+  // kemaskini maklumat anak dalam peranti
+  if (pangkatBaru || sifirSemasaBaru) {
+    const p = peranti();
+    const x = p.anak.find(z => z.id === a.id);
+    if (x) { if (pangkatBaru) x.pangkat = pangkatBaru; if (sifirSemasaBaru) x.sifirSemasa = sifirSemasaBaru; simpan('peranti', p); }
+  }
+  // beratur untuk dihantar ke Google Sheet
+  const rekod = (m.rekod || []).filter(r => r.jenis !== 'corak');
+  const q = ambil('queue', []);
+  q.push({
+    sesi: { id: 'S-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), anakId: a.id, mula: m.mula, tamat: tamat.toISOString(),
+      fasa: m.langkah === 'degil' ? 'Ulang kaji' : 'Pelatih', sifir: m.langkah === 'degil' ? 'campur' : n, langkah: m.langkah,
+      jumlah, betul: m.betul, bintang, pangkatBaru, sifirSemasaBaru },
+    jawapan: rekod
+  });
+  simpan('queue', q);
+  hantarQueue();
+  tunjuk('keputusan', { langkah: m.langkah, n, jumlah, betul: m.betul, lulus, bintang, minit, pangkatBaru, minitHari: k.minit[hariIni()] });
+}
+
+let menghantar = false;
+async function hantarQueue() {
+  if (menghantar || !navigator.onLine) return;
+  const p = peranti(); if (!p) return;
+  menghantar = true;
+  try {
+    let q = ambil('queue', []);
+    while (q.length) {
+      await api('simpanSesi', Object.assign({ token: p.tokenPeranti }, q[0]));
+      q = ambil('queue', []); q.shift(); simpan('queue', q);
+    }
+  } catch (e) {
+    if (e.pelayan && /log masuk/i.test(e.message)) toast('Minta ibu bapa log masuk semula untuk hantar data.');
+  } finally {
+    menghantar = false;
+    if (st.skrin === 'markas') render();
+  }
+}
+
+SKRIN.keputusan = d => {
+  const maks = Number(tetapan('SesiMinitMaks', 10));
+  let tajuk, pesan;
+  if (d.langkah === 'ujian') {
+    tajuk = d.lulus ? 'MISI BERJAYA!' : 'HAMPIR BERJAYA!';
+    pesan = d.lulus ? (d.pangkatBaru ? 'Tahniah! Kamu kini Ejen Lapangan!' : `Hebat! Sifir ${d.n} lulus!`) : 'Tak apa. Latih lagi, kemudian cuba semula.';
+  } else if (d.langkah === 'faham') { tajuk = 'LANGKAH SELESAI'; pesan = 'Bagus! Sekarang jom dengar irama sifir.'; }
+  else if (d.langkah === 'irama') { tajuk = 'LANGKAH SELESAI'; pesan = 'Pandai! Jom latih sekarang.'; }
+  else if (d.langkah === 'latih') { tajuk = 'LANGKAH SELESAI'; pesan = 'Kamu dah sedia untuk ujian!'; }
+  else { tajuk = 'KOD DEGIL DISERANG'; pesan = 'Bagus! Soalan degil makin lemah.'; }
+  if (d.minitHari >= maks) pesan += ' Hari ini dah cukup masa. Rehat dulu ya!';
+  return `<div class="skrin grid-bg" style="background:radial-gradient(circle at 50% 15%,#0E3A3A 0%,var(--bg) 55%)">
+    <div style="text-align:center;margin-top:20px">
+      <div class="label">${d.langkah === 'degil' ? 'ULANG KAJI' : 'SIFIR ' + d.n + ' · ' + (NAMA_LANGKAH[d.langkah] || '').toUpperCase()}</div>
+      <h1 class="orb" style="font-weight:900;font-size:28px;margin-top:6px;text-shadow:0 0 14px rgba(59,255,158,.7)">${tajuk}</h1>
+    </div>
+    ${d.langkah === 'ujian' ? `<div class="bintang-besar">${[1, 2, 3].map(i => BINTANG(i <= d.bintang)).join('')}</div>` : ''}
+    ${d.jumlah ? `<div class="statistik"><div><b>${d.betul}/${d.jumlah}</b><small>Betul</small></div><div><b>${Math.max(1, Math.round(d.minit))}</b><small>Minit</small></div><div><b style="color:var(--emas)">+${d.betul * 10 + (d.lulus && d.langkah === 'ujian' ? 50 : 0)}</b><small>XP</small></div></div>` : ''}
+    ${mimi(pesan)}
+    <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+      ${d.langkah === 'ujian' && !d.lulus ? `<button class="btn" data-act="ulangLatih" data-n="${d.n}">LATIH LAGI</button><button class="btn garis" data-act="ulangUjian" data-n="${d.n}">CUBA UJIAN SEMULA</button>` : `<button class="btn" data-act="misiHariIni">MISI SETERUSNYA ${IKON.kanan}</button>`}
+      <button class="btn garis" data-act="keMarkas">KE MARKAS</button>
+    </div>
+  </div>`;
+};
+
+/* ===== 7. Top 5 ===== */
+SKRIN.top = d => {
+  const a = anakAktif(); const kat = d.kat || 'rajin';
+  const lb = d.lb;
+  const label = { rajin: ['Paling Rajin', x => x.soalan + ' soalan'], tepat: ['Paling Tepat', x => x.betul + ' betul'], pantas: ['Paling Pantas', x => x.purataMasa + ' saat'] };
+  let isi;
+  if (d.ralat) isi = mimi(d.ralat);
+  else if (!lb) isi = `<div class="teks-redup" style="text-align:center;padding:30px 0">Memuat turun data rahsia…</div>`;
+  else {
+    const senarai = lb[kat] || [];
+    isi = senarai.length ? `<div style="display:flex;flex-direction:column;gap:6px">${senarai.map((x, i) =>
+      `<div class="baris-lb${a && x.anakId === a.id ? ' saya' : ''}"><span class="no" style="color:${['#F5C451', '#C9D6EA', '#E0A374', '#8FA3C8', '#8FA3C8'][i]}">${i + 1}</span>${avatarHTML(x.avatar).replace('class="avatar"', 'class="avatar" style="width:34px;height:34px;border-radius:10px;font-size:14px"')}<span class="nm">Ejen ${esc(x.namaEjen)}</span><span class="sk">${label[kat][1](x)}</span></div>`).join('')}</div>`
+      : mimi(kat === 'pantas' ? `Belum ada ejen layak. Perlu ${lb.minSoalanPantas} soalan minggu ini.` : 'Belum ada misi minggu ini. Jadilah yang pertama!');
+  }
+  return `<div class="skrin grid-bg">
+    <div class="baris"><button class="btn-ikon" data-act="keMarkas" aria-label="Kembali">${IKON.kiri}</button><div><div class="label">TOP 5 EJEN</div><div class="teks-redup" style="font-size:12px">${lb ? 'Minggu ' + esc(lb.minggu) + ' · bermula semula setiap Isnin' : 'Minggu ini'}</div></div></div>
+    <div class="tab">${Object.keys(label).map(x => `<button class="${x === kat ? 'aktif' : ''}" data-act="tabTop" data-kat="${x}">${label[x][0]}</button>`).join('')}</div>
+    ${isi}
+  </div>`;
+};
+async function bukaTop() {
+  tunjuk('top', {});
+  if (!navigator.onLine) return tunjuk('top', { ralat: 'Top 5 perlukan internet. Sambung internet dulu ya.' });
+  try {
+    await hantarQueue();
+    const r = await api('leaderboard', { token: peranti().tokenPeranti });
+    if (st.skrin === 'top') tunjuk('top', { lb: r.leaderboard, kat: st.data.kat });
+  } catch (e) { if (st.skrin === 'top') tunjuk('top', { ralat: 'Tak dapat sambung ke markas. Cuba lagi nanti.' }); }
+}
+
+/* ===== 8. Ibu bapa ===== */
+SKRIN.ibuBapa = d => {
+  const p = peranti();
+  if (d.fasa === 'otp') {
+    return `<div class="skrin grid-bg">
+      <div class="baris"><button class="btn-ikon" data-act="keIbuBapa" aria-label="Kembali">${IKON.kiri}</button><div class="label">AKSES IBU BAPA</div></div>
+      <div class="tajuk">Masukkan kod</div>
+      <div class="teks-redup">Kod 6 digit dihantar ke <b>${esc(d.emel)}</b> daripada S.I.F.I.R. Semak juga folder Spam.</div>
+      <label class="medan">Kod OTP<input class="input otp" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      ${d.mesej ? `<div class="mesej">${esc(d.mesej)}</div>` : ''}
+      <button class="btn" data-act="sahkanOTP" ${d.sibuk ? 'disabled' : ''}>${d.sibuk ? 'MENYEMAK…' : 'SAHKAN'}</button>
+      <button class="btn-teks" data-act="hantarOTP" data-semula="1">Hantar semula kod</button>
+    </div>`;
+  }
+  return `<div class="skrin grid-bg">
+    <div class="baris"><button class="btn-ikon" data-act="keSplash" aria-label="Kembali">${IKON.kiri}</button><div class="label">AKSES IBU BAPA</div></div>
+    <div class="tajuk">Log masuk ibu bapa</div>
+    <div class="teks-redup">Masukkan emel anda. Kami hantar kod OTP untuk sahkan. Emel baharu akan didaftarkan secara automatik.</div>
+    <label class="medan">Emel<input class="input" id="emel" type="email" inputmode="email" autocomplete="email" value="${esc(d.emel || (p && p.ibuBapa ? p.ibuBapa.emel : ''))}"></label>
+    ${d.mesej ? `<div class="mesej">${esc(d.mesej)}</div>` : ''}
+    <button class="btn" data-act="hantarOTP" ${d.sibuk ? 'disabled' : ''}>${d.sibuk ? 'MENGHANTAR…' : 'HANTAR KOD'}</button>
+    ${!navigator.onLine ? '<div class="mesej">Log masuk ibu bapa perlukan internet.</div>' : ''}
+  </div>`;
+};
+SKRIN.panel = d => {
+  const p = peranti();
+  return `<div class="skrin grid-bg">
+    <div class="baris"><button class="btn-ikon" data-act="keSplash" aria-label="Kembali">${IKON.kiri}</button><div class="ruang"><div class="label">PANEL IBU BAPA</div><div class="teks-redup" style="font-size:12px">${esc(p.ibuBapa.emel)}</div></div></div>
+    ${d.mesej ? `<div class="mesej ${d.ok ? 'ok' : ''}">${esc(d.mesej)}</div>` : ''}
+    <div class="label redup">EJEN ANDA</div>
+    ${p.anak.length ? p.anak.map(a => `<div class="kad baris">${avatarHTML(a.avatar)}<div class="ruang"><b>Ejen ${esc(a.namaEjen)}</b><div class="teks-redup" style="font-size:12px">${esc(a.pangkat)} · Sifir ${esc(a.sifirSemasa)}</div></div>
+      ${a.dikunci ? `<button class="btn emas" style="width:auto;min-height:44px;padding:0 14px;font-size:11px" data-act="bukaKunci" data-id="${esc(a.id)}">BUKA KUNCI</button>` : ''}</div>`).join('') : '<div class="teks-redup">Belum ada anak didaftarkan.</div>'}
+    <button class="btn" data-act="keTambahAnak">+ TAMBAH EJEN</button>
+    <div class="kad"><b>Laporan pencapaian</b><div class="teks-redup" style="font-size:13px;margin-top:4px">Peta sifir, soalan kerap salah, masa menjawab dan leaderboard akan dibuka dalam kemas kini seterusnya.</div></div>
+    <button class="btn garis" data-act="mulaDariPanel">MULAKAN MISI ANAK</button>
+    <button class="btn-teks" data-act="logKeluar">Log keluar peranti ini</button>
+  </div>`;
+};
+SKRIN.tambahAnak = d => {
+  const pil = d.gambar || [];
+  return `<div class="skrin grid-bg">
+    <div class="baris"><button class="btn-ikon" data-act="kePanel" aria-label="Kembali">${IKON.kiri}</button><div class="label">TAMBAH EJEN</div></div>
+    <label class="medan">Nama panggilan (bukan nama penuh)<input class="input" id="namaEjen" maxlength="20" value="${esc(d.nama || '')}" placeholder="Contoh: Faiqa"></label>
+    <div class="medan" style="display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:600;color:var(--redup)">Pilih avatar
+      <div class="pilih-avatar">${AVATAR.map(x => `<button class="${(d.avatar || 'cyan') === x.id ? 'aktif' : ''}" data-act="pilihAvatar" data-id="${x.id}" aria-label="Avatar ${x.id}">${avatarHTML(x.id)}</button>`).join('')}</div></div>
+    <div style="font-size:13px;font-weight:600;color:var(--redup)">Kata laluan: pilih 2 gajet ikut turutan. Beritahu anak gajet ini.</div>
+    ${slotGajet(pil)}
+    ${gridGajet(pil, 'pilihGajetBaru')}
+    ${d.mesej ? `<div class="mesej">${esc(d.mesej)}</div>` : ''}
+    <button class="btn" data-act="simpanAnak" ${d.sibuk ? 'disabled' : ''}>${d.sibuk ? 'MENYIMPAN…' : 'SIMPAN EJEN'}</button>
+  </div>`;
+};
+
+/* ---------- tindakan ---------- */
+function bacaInput(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+const TINDAKAN = {
+  bunyi() { simpan('bunyi', !ambil('bunyi', true)); if (!ambil('bunyi', true) && 'speechSynthesis' in window) speechSynthesis.cancel(); render(); },
+  keSplash() { tunjuk('splash'); },
+  mula() { bunyi('klik'); const a = anakAktif(); if (a && ambil('sesiAnak', null) === a.id) return tunjuk('markas'); tunjuk('pilihEjen'); segarAnak(); },
+  keEjen() { tunjuk('pilihEjen'); },
+  tukarEjen() { simpan('sesiAnak', null); tunjuk('pilihEjen'); },
+  pilihAnak(d) {
+    simpan('anakAktif', d.id); const a = anakAktif();
+    if (a && a.dikunci) return tunjuk('kataLaluan', { mesej: 'Akaun dikunci. Minta ibu bapa buka kunci.', sebut: true });
+    tunjuk('kataLaluan', {});
+  },
+  async pilihGajetMasuk(d) {
+    const s = st.data; if (s.sibuk) return;
+    const pil = (s.pilih || []).slice();
+    if (pil.includes(d.id)) return;
+    pil.push(d.id); bunyi('klik');
+    if (pil.length < 2) return tunjuk('kataLaluan', { pilih: pil });
+    tunjuk('kataLaluan', { pilih: pil, sibuk: true, mesej: 'Mengimbas kod…' });
+    const a = anakAktif(); const p = peranti();
+    const hashTempatan = await sha(a.id + ':' + pil.join('-'));
+    let betul = false, mesej = '';
+    try {
+      if (!navigator.onLine) throw new Error('offline');
+      const r = await api('sahkanGambar', { token: p.tokenPeranti, anakId: a.id, gambar: pil });
+      betul = r.betul;
+      if (betul) simpan('kodTempatan.' + a.id, hashTempatan);
+      else if (r.dikunci) { a.dikunci = true; simpan('peranti', p); mesej = 'Akaun dikunci. Minta ibu bapa buka kunci.'; }
+      else mesej = `Kod salah. Cuba lagi. Baki ${r.baki} cubaan.`;
+    } catch (e) {
+      if (e.pelayan) mesej = e.message;
+      else {
+        const simpanan = ambil('kodTempatan.' + a.id, null);
+        if (!simpanan) mesej = 'Kali pertama perlukan internet. Sambung internet dulu ya.';
+        else { betul = simpanan === hashTempatan; if (!betul) mesej = 'Kod salah. Cuba lagi.'; }
+      }
+    }
+    if (betul) { bunyi('menang'); simpan('sesiAnak', a.id); tunjuk('markas'); hantarQueue(); }
+    else { bunyi('salah'); tunjuk('kataLaluan', { mesej, sebut: true }); }
+  },
+  keMarkas() { tunjuk('markas'); },
+  keTop() { bukaTop(); },
+  tabTop(d) { tunjuk('top', Object.assign({}, st.data, { kat: d.kat })); },
+  misiHariIni() {
+    const a = anakAktif(); const k = kemajuan(a); const n = sifirSemasa(k);
+    if (n) return mulaMisi(n, langkahSifir(k, n));
+    mulaMisi(0, 'degil');
+  },
+  pilihSifir(d) {
+    const n = Number(d.n); const k = kemajuan(anakAktif());
+    const l = langkahSifir(k, n);
+    mulaMisi(n, l === 'lulus' ? 'latih' : l);
+  },
+  ulangLatih(d) { mulaMisi(Number(d.n), 'latih'); },
+  ulangUjian(d) { mulaMisi(Number(d.n), 'ujian'); },
+  keluarMisi() { if (confirmKeluar()) { st.misi = null; tunjuk('markas'); } },
+  kira() { jalanKira(); },
+  kadSeterusnya() {
+    const m = st.misi;
+    if (m.idx < m.kad.length - 1) { m.idx++; m.fasaKad = 'tunjuk'; m.nyala = -1; render(); }
+    else tamatMisi();
+  },
+  mainIrama() { mainIrama(); },
+  iramaKuiz() { const m = st.misi; m.fasa = 'kuiz'; m.idx = 0; m.masaSoalan = Date.now(); tunjuk('soalan'); },
+  jawab(d) { jawab(Number(d.v)); },
+  soalanSeterusnya() { soalanSeterusnya(); },
+  keIbuBapa() { tunjuk('ibuBapa', {}); },
+  async hantarOTP(d) {
+    const emel = d.semula ? st.data.emel : bacaInput('emel');
+    if (!emel) return tunjuk('ibuBapa', { mesej: 'Sila isi emel.' });
+    tunjuk(d.semula ? 'ibuBapa' : 'ibuBapa', { emel, sibuk: true, fasa: d.semula ? 'otp' : undefined });
+    try { await api('mintaOTP', { emel }); tunjuk('ibuBapa', { fasa: 'otp', emel }); setTimeout(() => { const o = document.getElementById('otp'); if (o) o.focus(); }, 100); }
+    catch (e) { tunjuk('ibuBapa', { emel, mesej: e.pelayan ? e.message : 'Tiada sambungan internet.', fasa: d.semula ? 'otp' : undefined }); }
+  },
+  async sahkanOTP() {
+    const otp = bacaInput('otp'); const emel = st.data.emel;
+    if (otp.length !== 6) return tunjuk('ibuBapa', { fasa: 'otp', emel, mesej: 'Kod mesti 6 digit.' });
+    tunjuk('ibuBapa', { fasa: 'otp', emel, sibuk: true });
+    try {
+      const r = await api('sahkanOTP', { emel, otp });
+      simpan('peranti', { tokenPeranti: r.tokenPeranti, tokenLaporan: r.tokenLaporan, ibuBapa: r.ibuBapa, anak: r.anak });
+      tunjuk('panel', { mesej: 'Log masuk berjaya.', ok: true });
+      hantarQueue();
+    } catch (e) { tunjuk('ibuBapa', { fasa: 'otp', emel, mesej: e.pelayan ? e.message : 'Tiada sambungan internet.' }); }
+  },
+  kePanel() { tunjuk('panel', {}); },
+  keTambahAnak() { tunjuk('tambahAnak', {}); },
+  pilihAvatar(d) { tunjuk('tambahAnak', Object.assign({}, st.data, { avatar: d.id, nama: bacaInput('namaEjen') })); },
+  pilihGajetBaru(d) {
+    const pil = (st.data.gambar || []).slice();
+    const i = pil.indexOf(d.id);
+    if (i > -1) pil.splice(i, 1); else if (pil.length < 2) pil.push(d.id); else pil.splice(0, 2, d.id);
+    tunjuk('tambahAnak', Object.assign({}, st.data, { gambar: pil, nama: bacaInput('namaEjen') }));
+  },
+  async simpanAnak() {
+    const nama = bacaInput('namaEjen'); const d = Object.assign({}, st.data, { nama });
+    if (!nama) return tunjuk('tambahAnak', Object.assign(d, { mesej: 'Sila isi nama panggilan.' }));
+    if ((d.gambar || []).length !== 2) return tunjuk('tambahAnak', Object.assign(d, { mesej: 'Pilih 2 gajet untuk kata laluan.' }));
+    tunjuk('tambahAnak', Object.assign({}, d, { sibuk: true }));
+    const p = peranti(); const lama = p.anak.map(a => a.id);
+    try {
+      const r = await api('tambahAnak', { token: p.tokenLaporan, namaEjen: nama, avatar: d.avatar || 'cyan', gambar: d.gambar });
+      p.anak = r.anak; simpan('peranti', p);
+      const baru = r.anak.find(a => !lama.includes(a.id));
+      if (baru) simpan('kodTempatan.' + baru.id, await sha(baru.id + ':' + d.gambar.join('-')));
+      tunjuk('panel', { mesej: `Ejen ${nama} ditambah. Kata laluan: ${d.gambar.map(g => GAJET.find(x => x.id === g).nama).join(' → ')}.`, ok: true });
+    } catch (e) { semakOTPTamat(e) || tunjuk('tambahAnak', Object.assign(d, { mesej: e.pelayan ? e.message : 'Tiada sambungan internet.' })); }
+  },
+  async bukaKunci(d) {
+    const p = peranti();
+    try { const r = await api('bukaKunci', { token: p.tokenLaporan, anakId: d.id }); p.anak = r.anak; simpan('peranti', p); tunjuk('panel', { mesej: 'Kunci dibuka.', ok: true }); }
+    catch (e) { semakOTPTamat(e) || tunjuk('panel', { mesej: e.pelayan ? e.message : 'Tiada sambungan internet.' }); }
+  },
+  mulaDariPanel() { tunjuk('pilihEjen'); },
+  logKeluar() {
+    if (!window.confirm('Log keluar peranti ini? Misi yang belum dihantar akan kekal disimpan.')) return;
+    const p = peranti(); simpan('peranti', null); simpan('sesiAnak', null);
+    tunjuk('ibuBapa', { emel: p && p.ibuBapa ? p.ibuBapa.emel : '' });
+  }
+};
+function semakOTPTamat(e) {
+  if (e.pelayan && /OTP/i.test(e.message)) { tunjuk('ibuBapa', { emel: peranti().ibuBapa.emel, mesej: 'Sesi ibu bapa tamat. Sila minta kod OTP baharu.' }); return true; }
+  return false;
+}
+function confirmKeluar() { return window.confirm('Keluar dari misi? Kemajuan misi ini tidak disimpan.'); }
+async function segarAnak() {
+  const p = peranti(); if (!p || !navigator.onLine) return;
+  try {
+    const r = await api('senaraiAnak', { token: p.tokenPeranti });
+    const q = peranti(); q.anak = r.anak; simpan('peranti', q);
+    if (st.skrin === 'pilihEjen') render();
+  } catch (e) { /* abaikan */ }
+}
+async function muatTetapan() {
+  if (!navigator.onLine) return;
+  try { const r = await api('dataApp'); simpan('tetapan', r.tetapan); simpan('soalanCerita', r.soalanCerita); } catch (e) { /* guna simpanan */ }
+}
+
+/* ---------- mula ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const f = TINDAKAN[el.dataset.act];
+  if (f) f(el.dataset, el);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (e.target.id === 'emel') TINDAKAN.hantarOTP({});
+  if (e.target.id === 'otp') TINDAKAN.sahkanOTP();
+});
+window.addEventListener('online', () => { hantarQueue(); if (st.skrin === 'splash' || st.skrin === 'markas') render(); });
+window.addEventListener('offline', () => { if (st.skrin === 'splash' || st.skrin === 'markas') render(); });
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('Versi baharu sedia. Tutup dan buka semula app.'); });
+    });
+  }).catch(() => {});
+}
+render();
+muatTetapan();
+hantarQueue();
