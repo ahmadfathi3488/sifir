@@ -207,3 +207,20 @@ input.otp{letter-spacing:10px;text-align:center;font-family:'Orbitron',sans-seri
 .kiraan{text-align:center;font-weight:900;font-size:40px;color:var(--emas);min-height:48px;text-shadow:0 0 14px rgba(245,196,81,.6)}
 input[type=range]{width:100%;accent-color:var(--cyan);min-height:32px}
 .avatar.kecil{width:36px;height:36px;border-width:1.5px}
+/* v1.2: bingkai soalan tanpa potongan heksagon */
+.holo .kotak{width:204px;height:170px;border-radius:20px;border:1.5px solid rgba(34,228,255,.55);background:linear-gradient(180deg,rgba(34,228,255,.14),rgba(34,228,255,.04));box-shadow:0 0 24px rgba(34,228,255,.25),inset 0 0 18px rgba(34,228,255,.12);padding:10px}
+.holo .kotak::before{content:'';position:absolute;inset:6px;border-radius:14px;pointer-events:none;
+  background:linear-gradient(var(--cyan),var(--cyan)) left top/16px 2px no-repeat,linear-gradient(var(--cyan),var(--cyan)) left top/2px 16px no-repeat,
+  linear-gradient(var(--cyan),var(--cyan)) right top/16px 2px no-repeat,linear-gradient(var(--cyan),var(--cyan)) right top/2px 16px no-repeat,
+  linear-gradient(var(--cyan),var(--cyan)) left bottom/16px 2px no-repeat,linear-gradient(var(--cyan),var(--cyan)) left bottom/2px 16px no-repeat,
+  linear-gradient(var(--cyan),var(--cyan)) right bottom/16px 2px no-repeat,linear-gradient(var(--cyan),var(--cyan)) right bottom/2px 16px no-repeat}
+.holo .kotak .label{font-size:10px;letter-spacing:2px;white-space:nowrap}
+.soalan-besar.kecil{font-size:38px}
+.soalan-teks{font-size:17px}
+.baris-holo .holo{min-height:180px;flex:1;max-width:220px}
+.btn-rujuk{flex-shrink:0;width:64px;min-height:64px;border-radius:16px;border:1.5px solid var(--emas);background:rgba(245,196,81,.12);color:var(--emas);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-size:10px;font-weight:700;line-height:1.1}
+.btn-rujuk svg{width:24px;height:24px}
+.lapisan{position:fixed;inset:0;z-index:30;background:rgba(5,8,23,.88);display:flex;align-items:center;justify-content:center;padding:20px;animation:masuk .2s}
+.lapisan-isi{width:100%;max-width:420px;background:var(--panel);border:1.5px solid var(--emas);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 0 30px rgba(245,196,81,.25)}
+.jadual div{font-size:17px;padding:10px 12px}
+.jadual div b{color:var(--emas)}
